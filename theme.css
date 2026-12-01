@@ -889,3 +889,9 @@ nav.tabs button{font-size:12px}
 #v-today .briefmini{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:600;min-height:48px}
 #v-today .briefmini:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion: reduce){.bd-deck{scroll-behavior:auto}}
+.bd-meters{display:grid;gap:14px}
+.bd-ml{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:5px}
+.bd-ml b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-mt{height:12px;border-radius:6px;background:var(--track);overflow:hidden}
+.bd-mt i{display:block;height:100%;border-radius:6px}
+.bdeck .ntlink{color:var(--ink);display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none}

@@ -113,32 +113,83 @@ function bdCards(){
   return cards;
 }
 
-function openBriefDeck(start){
-  if(!briefing) return;
-  closeBriefDeck();
-  const cards = bdCards(), last = cards.length-1;
+// generic swipe deck (01.12.2026): used by the briefing and by every report notice that carries cards
+function openDeck(cards, o){
+  o = o || {}; closeBriefDeck();
+  const last = cards.length-1; if(last < 0) return;
   const wrap = document.createElement("div");
-  wrap.id = "bdeck"; wrap.className = "bdeck"; wrap.setAttribute("role","dialog"); wrap.setAttribute("aria-modal","true"); wrap.setAttribute("aria-label", L("Morning briefing","Morgenbriefing"));
-  wrap.innerHTML = `<div class="bd-shell"><div class="bd-top">${cards.map((c,i)=>`<button type="button" aria-label="${esc(c.topic)}"></button>`).join("")}</div>
-    <div class="bd-meta"><span>${L("Morning briefing","Morgenbriefing")}${briefing.time?` · ${esc(briefing.time)}`:""}</span><span id="bdCnt"></span><button type="button" class="ghost bd-x" id="bdClose" aria-label="${L("Close","Schließen")}">✕</button></div>
+  wrap.id = "bdeck"; wrap.className = "bdeck"; wrap.setAttribute("role","dialog"); wrap.setAttribute("aria-modal","true"); wrap.setAttribute("aria-label", o.label || "");
+  wrap.innerHTML = `<div class="bd-shell"><div class="bd-top">${cards.map(c=>`<button type="button" aria-label="${esc(c.topic)}"></button>`).join("")}</div>
+    <div class="bd-meta"><span>${esc(o.label||"")}${o.time?` · ${esc(o.time)}`:""}</span><span id="bdCnt"></span><button type="button" class="ghost bd-x" id="bdClose" aria-label="${L("Close","Schließen")}">✕</button></div>
     <div class="bd-deck" id="bdDeck" tabindex="0">${cards.map(c=>c.html).join("")}</div>
     <div class="bd-nav"><button type="button" class="ghost" id="bdPrev">${L("Back","Zurück")}</button><button type="button" class="primary" id="bdNext">${L("Next","Weiter")}</button></div></div>`;
   document.body.appendChild(wrap); document.body.style.overflow = "hidden";
-  if(typeof translateDom === "function" && LANG==="de") try{ translateDom(wrap); }catch(e){}
   const deck = wrap.querySelector("#bdDeck"), segs = [...wrap.querySelectorAll(".bd-top button")], cnt = wrap.querySelector("#bdCnt"), nx = wrap.querySelector("#bdNext"), pv = wrap.querySelector("#bdPrev");
   let cur = 0;
   const go = i => { i = Math.max(0, Math.min(last, i)); deck.scrollTo({left: i*deck.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); };
-  const upd = () => { cur = Math.round(deck.scrollLeft / Math.max(1, deck.clientWidth)); segs.forEach((s,i)=>s.classList.toggle("on", i<=cur)); cnt.textContent = `${cur+1} / ${cards.length}`; nx.textContent = cur===last ? L("Done","Fertig") : L("Next","Weiter"); pv.disabled = cur===0; };
+  const upd = () => { cur = Math.round(deck.scrollLeft / Math.max(1, deck.clientWidth)); segs.forEach((s,i)=>s.classList.toggle("on", i<=cur)); cnt.textContent = `${cur+1} / ${cards.length}`; nx.textContent = cur===last ? (o.doneLabel || L("Done","Fertig")) : L("Next","Weiter"); pv.disabled = cur===0; };
   deck.addEventListener("scroll", ()=>requestAnimationFrame(upd), {passive:true});
   segs.forEach((s,i)=>s.onclick = ()=>go(i));
   pv.onclick = ()=>go(cur-1);
-  nx.onclick = ()=>{ if(cur===last){ closeBriefDeck(); if(typeof briefingDone==="function") briefingDone(); } else go(cur+1); };
+  nx.onclick = ()=>{ if(cur===last){ closeBriefDeck(); if(o.onDone) o.onDone(); } else go(cur+1); };
   wrap.querySelector("#bdClose").onclick = closeBriefDeck;
-  wrap.querySelector("[data-bdtasks]")?.addEventListener("click", ()=>{ closeBriefDeck(); const t = document.querySelector('[data-tab="tasks"]'); if(t) t.click(); });
-  const sp = wrap.querySelector("#bdSpeak"); if(sp) sp.onclick = ()=>speakBriefing(sp);
-  fillVoices();
   wrap.addEventListener("keydown", e=>{ if(e.key==="ArrowRight"){ e.preventDefault(); go(cur+1); } if(e.key==="ArrowLeft"){ e.preventDefault(); go(cur-1); } if(e.key==="Escape") closeBriefDeck(); });
-  requestAnimationFrame(()=>{ deck.scrollLeft = (start<0 ? last : Math.min(start||0, last)) * deck.clientWidth; upd(); wrap.querySelector("#bdClose").focus(); });
+  if(o.onOpen) o.onOpen(wrap);
+  requestAnimationFrame(()=>{ deck.scrollLeft = (o.start<0 ? last : Math.min(o.start||0, last)) * deck.clientWidth; upd(); wrap.querySelector("#bdClose").focus(); });
+}
+function openBriefDeck(start){
+  if(!briefing) return;
+  openDeck(bdCards(), {label: L("Morning briefing","Morgenbriefing"), time: briefing.time, start,
+    onDone: ()=>{ if(typeof briefingDone==="function") briefingDone(); },
+    onOpen: wrap=>{
+      wrap.querySelector("[data-bdtasks]")?.addEventListener("click", ()=>{ closeBriefDeck(); const t = document.querySelector('[data-tab="tasks"]'); if(t) t.click(); });
+      const sp = wrap.querySelector("#bdSpeak"); if(sp) sp.onclick = ()=>speakBriefing(sp);
+      fillVoices(); }});
+}
+
+/* ================= report cards (01.12.2026) =================
+   A notice may carry "cards": [{topic, title?, kind, ...}] written by the scheduled reports.
+   kinds: ring {value 0..100, label?, level g|y|r, text?}
+          bars {items:[{label, value}], goal?, unit?, text?}       vertical bars, last bar highlighted
+          meter {items:[{label, value, max?, level?}], unit?, text?} horizontal shares, e.g. percent of a budget (never euros)
+          rows {items:[{k, t, level?}]}                             short key on the left (time, number, day)
+          tiles {items:[{value, label}]}                            up to 3 big numbers
+          text {text}
+   Optional "overview": [{k, t}]; without it the last card lists every card's title. */
+const NT_LV = {g:"var(--rec-g)", y:"var(--rec-y)", r:"var(--rec-r)"};
+const ntNum = v => { const x = Number(v); return isFinite(x) ? x : 0; };
+function ntCardHtml(c){
+  const lv = x => NT_LV[x] || "var(--accent)";
+  const head = c.title ? `<h2 class="bd-h2" data-notr>${esc(c.title)}</h2>` : "";
+  const note = c.text ? `<p class="bd-say" data-notr>${esc(c.text)}</p>` : "";
+  const it = Array.isArray(c.items) ? c.items.slice(0, 12) : [];
+  let body = "";
+  if(c.kind==="ring"){ const v = Math.max(0, Math.min(100, ntNum(c.value)));
+    body = `<div class="bd-grow"><div class="bd-ring">${bdRing(v/100, lv(c.level), 180, 10, `<text x="50" y="54" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">${esc(c.display ?? Math.round(v)+"%")}</text>${c.label?`<text x="50" y="68" text-anchor="middle" font-size="8" fill="var(--muted)">${esc(c.label)}</text>`:""}`)}</div>${note}</div>`; }
+  else if(c.kind==="bars"){ const max = Math.max(ntNum(c.goal), ...it.map(x=>ntNum(x.value)), 1);
+    body = `<div><div class="bd-bars" style="grid-template-columns:repeat(${it.length||1},minmax(0,1fr))">${c.goal?`<i class="bd-goal" style="bottom:${(ntNum(c.goal)/max*100).toFixed(1)}%"></i>`:""}${it.map((x,i)=>`<div class="bd-bar" style="height:${(ntNum(x.value)/max*100).toFixed(1)}%"><i style="flex:1;background:${i===it.length-1?"var(--accent)":"var(--s-rem)"}"></i></div>`).join("")}</div>
+      <div class="bd-bl" style="grid-template-columns:repeat(${it.length||1},minmax(0,1fr))">${it.map((x,i)=>i===it.length-1?`<b>${esc(x.label)}</b>`:`<span>${esc(x.label)}</span>`).join("")}</div>
+      <div class="bd-bl" style="grid-template-columns:repeat(${it.length||1},minmax(0,1fr))">${it.map(x=>`<span>${esc(x.show ?? x.value)}${c.unit?esc(c.unit):""}</span>`).join("")}</div></div>${note}`; }
+  else if(c.kind==="meter"){ body = `<div class="bd-meters">${it.map(x=>{ const mx = ntNum(x.max)||100, p = Math.max(0, Math.min(1, ntNum(x.value)/mx));
+      return `<div class="bd-meter"><div class="bd-ml"><span data-notr>${esc(x.label)}</span><b>${esc(x.show ?? x.value)}${c.unit?esc(c.unit):""}</b></div><div class="bd-mt"><i style="width:${(p*100).toFixed(1)}%;background:${lv(x.level)}"></i></div></div>`; }).join("")}</div>${note}`; }
+  else if(c.kind==="rows"){ body = `<div>${it.map(x=>`<div class="bd-row"><span class="bd-t" style="color:${lv(x.level)}">${esc(x.k||"·")}</span><span data-notr>${esc(x.t)}</span></div>`).join("")}</div>${note}`; }
+  else if(c.kind==="tiles"){ body = `<div class="bd-grow"><div class="bd-tiles" style="grid-template-columns:repeat(${Math.min(3, it.length||1)},minmax(0,1fr))">${it.slice(0,3).map(x=>`<div class="bd-tile"><b>${esc(x.value)}</b><span data-notr>${esc(x.label)}</span></div>`).join("")}</div>${note}</div>`; }
+  else body = `<div class="bd-grow">${note}</div>`;
+  return `<section class="bd-c"><span class="bd-k" data-notr>${esc(c.topic||"")}</span>${head}${body}</section>`;
+}
+function ntDeck(n){
+  const s = NT_SRC[n.source] || ["Result","Ergebnis"];
+  const cards = n.cards.filter(c=>c && typeof c==="object").slice(0, 10).map(c=>({topic: String(c.topic||""), html: ntCardHtml(c)}));
+  const ov = Array.isArray(n.overview) && n.overview.length ? n.overview.slice(0, 10).map(x=>`<div class="bd-ovs"><div class="bd-sub" data-notr>${esc(x.k)}</div><span data-notr>${esc(x.t)}</span></div>`).join("")
+    : n.cards.filter(c=>c && c.title).map(c=>`<div class="bd-ovs"><div class="bd-sub" data-notr>${esc(c.topic||"")}</div><span data-notr>${esc(c.title)}</span></div>`).join("");
+  const link = n.link && /^https:\/\//.test(n.link) ? n.link : "";
+  cards.push({topic: L("Overview","Übersicht"), html: `<section class="bd-c bd-ov"><span class="bd-k">${L("Overview","Übersicht")}</span><h2 class="bd-h2" data-notr>${esc(n.title||"")}</h2>${n.summary?`<p class="bd-say" data-notr>${esc(n.summary)}</p>`:""}${ov}
+    ${n.reply ? `<p class="small muted">${esc(L("To approve, write in the HQ chat: ","Zum Freigeben im HQ Chat schreiben: "))}<strong>${esc(n.reply)}</strong></p>` : ""}
+    <div class="row" style="gap:8px;flex-wrap:wrap">${n.body?`<button type="button" class="ghost" id="ntText">${L("Show text","Text zeigen")}</button>`:""}${link?`<a class="ghost ntlink" href="${esc(link)}" target="_blank" rel="noopener">${L("Full report","Ganzer Bericht")} ›</a>`:""}</div></section>`});
+  const created = n.createdAt ? new Date(n.createdAt).toLocaleDateString(L("en-GB","de-DE"), {weekday:"short", day:"numeric", month:"short"}) : "";
+  openDeck(cards, {label: L(s[0], s[1]), time: created, doneLabel: n.seenAt ? L("Close","Schließen") : L("Done","Erledigt"),
+    onDone: ()=>{ if(!n.seenAt) noticeSeen(n.id); },
+    onOpen: wrap=>{ wrap.querySelector("#ntText")?.addEventListener("click", ()=>{ closeBriefDeck(); openNoticeText(n.id); }); }});
 }
 function closeBriefDeck(){ const w = document.getElementById("bdeck"); if(!w) return; try{ window.speechSynthesis?.cancel(); }catch(e){} w.remove(); document.body.style.overflow = ""; }
 document.addEventListener("click", e=>{ const t = e.target.closest?.("[data-bdeck]"); if(t){ e.preventDefault(); openBriefDeck(Number(t.dataset.bdeck)); } });

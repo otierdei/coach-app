@@ -7,7 +7,9 @@
 const NT_SRC = {trainer: ["Trainer", "Trainer", "M4 12h2m12 0h2M7 8v8m10-8v8M9 12h6"],
   immo: ["Property scan", "Immobilienscan", "M4 11l8-6 8 6v8H4z M10 19v-5h4v5"],
   weekly: ["Weekly report", "Wochenbericht", "M5 5h14v14H5z M5 9h14 M9 13h6"],
-  monthly: ["Workload review", "Auslastung", "M12 4a8 8 0 1 0 8 8h-8z M14 3v7h7"]};
+  monthly: ["Workload review", "Auslastung", "M12 4a8 8 0 1 0 8 8h-8z M14 3v7h7"],
+  finance: ["Finance report", "Finanzbericht", "M4 19h16 M7 16V9 M12 16V5 M17 16v-4"],
+  life: ["Life review", "Lebensanalyse", "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"]};
 let ntItems = (()=>{ try{ return JSON.parse(localStorage.getItem("ohc-notices") || "[]"); }catch(e){ return []; } })();
 let ntOpenId = new URLSearchParams(location.search).get("notice");
 if(ntOpenId) history.replaceState(null, "", location.pathname);
@@ -41,6 +43,12 @@ function ntMd(src){
   close(); return out.join("");
 }
 function openNotice(id){
+  const n = ntItems.find(x => x && x.id === id); if(!n) return false;
+  // reports with cards open as a swipe deck (Oti 01.12.2026), the text stays one tap away
+  if(Array.isArray(n.cards) && n.cards.length && typeof ntDeck === "function"){ ntDeck(n); return true; }
+  return openNoticeText(id);
+}
+function openNoticeText(id){
   const n = ntItems.find(x => x && x.id === id); if(!n) return false;
   const s = NT_SRC[n.source] || ["Result","Ergebnis"];
   const link = n.link && /^https:\/\//.test(n.link) ? n.link : "";
