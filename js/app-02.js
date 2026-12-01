@@ -379,12 +379,16 @@ function renderToday(){
   html += calHtml;
   // strain is a ring again (Oti 04.11.2026)
   // ---- morning briefing, read aloud on tap ----
-  if(briefing && briefing.date===k && lg.bDone !== briefing.date){
-    const lines = (briefing.lines && briefing.lines.length ? briefing.lines : String(briefing.text||"").split(/\n+/)).filter(Boolean);
-    html += `<div class="card brief" data-fold="brief" data-ftitle="${L("Morning briefing","Morgenbriefing")}" data-fsum=""><div class="spread" style="flex-wrap:nowrap"><button type="button" class="btxt" id="briefTxt" aria-expanded="false" aria-controls="briefBody"><span class="eyebrow">Morning briefing${briefing.time?` · ${esc(briefing.time)}`:""}</span><span class="small">${L("Show text","Text zeigen")} ›</span></button>
-      <div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" id="btnSpeak" class="primary play" aria-label="Read the briefing aloud">▶ Play</button><button type="button" class="ghost" id="briefDone" aria-label="${L("Briefing done, hide for today","Briefing erledigt, heute ausblenden")}">${L("Done","Fertig")}</button></div></div>
-      <div id="briefBody" hidden><div class="lines" data-notr style="margin-top:4px">${lines.map(x=>`<p>${esc(x.replace(/\[(Certain|Likely|Guessing)\]\s*/gi,""))}</p>`).join("")}</div>
-      <label class="f" style="grid-template-columns:auto 1fr;align-items:center;gap:8px">Voice<select id="voiceSel" aria-label="Briefing voice"></select></label></div></div>`;
+  if(briefing && briefing.date===k){
+    // visual briefing (Oti 01.12.2026): swipe cards, the last card is an overview that stays reachable all day
+    const head = briefing.headline || (briefing.lines||[]).find(x=>!/^(RECOVERY|SESSION|MUSIC|TASKS|WEEK|MAIL|HEADS UP|TIPS|TONIGHT|YESTERDAY|FAST DAY|ILLNESS RISK)\b/i.test(x)) || "";
+    if(lg.bDone !== briefing.date){
+      html += `<div class="card brief" data-fold="brief" data-ftitle="${L("Morning briefing","Morgenbriefing")}" data-fsum=""><span class="eyebrow">${L("Morning briefing","Morgenbriefing")}${briefing.time?` · ${esc(briefing.time)}`:""}</span>
+        ${head?`<div class="bh" data-notr>${esc(head.replace(/\[(Certain|Likely|Guessing)\]\s*/gi,""))}</div>`:""}
+        <div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="primary play" data-bdeck="0">${L("Swipe through","Durchwischen")} ›</button><button type="button" id="btnSpeak" class="ghost play" aria-label="Read the briefing aloud">▶ Play</button><button type="button" class="ghost" id="briefDone" aria-label="${L("Briefing done, hide for today","Briefing erledigt, heute ausblenden")}">${L("Done","Fertig")}</button></div></div>`;
+    } else {
+      html += `<button type="button" class="briefmini" data-bdeck="-1"><span>${L("Briefing · overview","Briefing · Übersicht")}</span><span aria-hidden="true">›</span></button>`;
+    }
   }
   // ---- today's training: one hero card, the session itself opens full screen ----
   const exN = s ? s.def.blocks.filter(b=>!b.skip).length : 0, done0 = s && isDone(k, s.def);
