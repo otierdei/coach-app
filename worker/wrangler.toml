@@ -15,3 +15,7 @@ database_name = "coach-push"
 # filled in by .github/workflows/worker.yml at deploy time (the database is created there with jurisdiction eu)
 database_id = "__D1_ID__"
 migrations_dir = "migrations"
+
+# Evening check (02.12.2026): 21:00 Berlin = 20:00 UTC in winter, 19:00 UTC in summer. The worker acts only on Berlin hour 21.
+[triggers]
+crons = ["0 19,20 * * *"]

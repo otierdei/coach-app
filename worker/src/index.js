@@ -19,7 +19,7 @@
                  Same request and answer shapes as the Apps Script doPost for readAll, read and write.
    GET /health -> {ok}   GET /vapid -> {publicKey} */
 import { newVapidKeys, sendPush } from "./webpush.js";
-import { readAll, readDoc, writeDoc, applyChange, importDocs, newNotices, briefingPushText } from "./data.js";
+import { readAll, readDoc, writeDoc, applyChange, importDocs, newNotices, briefingPushText, eveningCheck, berlinNow } from "./data.js";
 
 const SUBJECT = "https://otierdei.github.io/coach-app/";
 const ORIGINS = ["https://otierdei.github.io"];
@@ -186,6 +186,24 @@ async function doPush(env, body) {
   return { ok: delivered > 0, sent: subs.length, delivered, removed, results };
 }
 
+/* 21:00 Berlin: one push if protein or creatine is missing today. The cron fires at 19:00 and 20:00 UTC
+   (21:00 Berlin in summer and in winter); only the run that lands on Berlin hour 21 acts.
+   force: true (from /data action eveningCheck) skips the hour test; dry: true only reports. */
+async function runEveningCheck(env, { force = false, dry = false, now = new Date() } = {}) {
+  const { day, hour } = berlinNow(now);
+  if (!force && hour !== 21) return { ok: true, skipped: "hour " + hour };
+  // only when the app really keeps its data here, otherwise the D1 log is stale and the push would be wrong
+  if ((await cfgGet(env, "data_live")) !== "1") return { ok: true, skipped: "data not live on cloudflare" };
+  if (!dry && (await cfgGet(env, "evening_check")) === day) return { ok: true, skipped: "already checked " + day };
+  const doc = await readDoc(env, "log");
+  const c = eveningCheck(doc && doc.data, day);
+  if (dry) return { ok: true, day, dry: true, ...c };
+  await cfgSet(env, "evening_check", day);
+  if (!c.send) { await log(env, "evening", "all logged", 0, 0, 0, day + " protein " + c.protein); return { ok: true, day, ...c }; }
+  const p = await doPush(env, { title: c.title, body: c.body, tag: "evening", url: "./", by: "evening " + day });
+  return { ok: true, day, ...c, delivered: p.delivered || 0 };
+}
+
 async function doData(env, b) {
   switch (b.action) {
     case "ping": return { ok: true, app: "coach-data" };
@@ -196,6 +214,7 @@ async function doData(env, b) {
     case "read": return { ok: true, doc: await readDoc(env, b.doc) };
     case "write": return await writeDoc(env, b.doc, b.data, b.baseVersion);
     case "import": return { ok: true, result: await importDocs(env, b.docs, b.force === true) };
+    case "eveningCheck": return await runEveningCheck(env, { force: true, dry: b.dry !== false });
     case "noticeSeen": {
       const r = await applyChange(env, { doc: "notices", mode: "patch", by: "app", data: { items: [{ id: String(b.id), seenAt: new Date().toISOString() }] } });
       return { ok: true, version: r.version };
@@ -225,6 +244,9 @@ async function doData(env, b) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runEveningCheck(env).catch(e => log(env, "evening", "error", 0, 0, 0, String(e && e.message || e))));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") {

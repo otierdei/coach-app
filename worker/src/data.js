@@ -122,3 +122,25 @@ export function briefingPushText(data) {
   const pick = lines.filter(l => /^(RECOVERY|SESSION|HEADS UP)/.test(l));
   return (pick.length ? pick : lines.slice(0, 3)).join("\n").slice(0, 500);
 }
+
+/* Evening check (02.12.2026, Oti): at 21:00 Berlin one push, only if today's protein is under the minimum
+   or creatine is not ticked. Pure function so it can be tested with the real log.json. */
+export const EVENING_MIN_PROTEIN = 100;
+export function eveningCheck(logData, dayKey, minProtein = EVENING_MIN_PROTEIN) {
+  const d = (logData && logData.days && logData.days[dayKey]) || {};
+  const p = Number(d.protein != null ? d.protein : d.pSum) || 0;
+  const lowProtein = p < minProtein;
+  const noCrea = d.crea !== true;
+  if (!lowProtein && !noCrea) return { send: false, protein: p, crea: true };
+  const parts = [];
+  if (lowProtein) parts.push(p > 0 ? `Protein ${p} von ${minProtein} g` : "Noch kein Protein eingetragen");
+  if (noCrea) parts.push("Kreatin fehlt");
+  return { send: true, protein: p, crea: !noCrea, title: "Noch offen heute", body: parts.join(", ") + ". Kurz eintragen, falls schon erledigt." };
+}
+
+/* Berlin local date and hour without a timezone library (Intl is available in Workers and Node). */
+export function berlinNow(date = new Date()) {
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  const o = Object.fromEntries(f.formatToParts(date).map(x => [x.type, x.value]));
+  return { day: `${o.year}-${o.month}-${o.day}`, hour: Number(o.hour) };
+}
