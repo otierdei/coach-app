@@ -251,6 +251,12 @@ function paces(){
 }
 const FB_RE = /fu(ß|ss)ball|football|kicken/i;
 function isFootball(date){ const k = dateKey(date); return (profile.footballDates||[]).includes(k) || calEventsForDay(date).some(e=>FB_RE.test(e.t)); }
+// football from the plan, the calendar or a logged change of the day (Sunday football logged as "Football" counts too)
+function footballDay(date){ return isFootball(date) || (profile.overrides||{})[dateKey(date)]?.key==="football"; }
+// wake time after a football evening (Oti, 04.12.2026): 07:15 after the match did not hold (woke 09:07 to 10:42), so 08:30 is the rule
+const FOOTBALL_WAKE = "08:30";
+// both football rules of 04.12.2026 start here, so past weeks and logged sessions keep the plan they had
+const FOOTBALL_RULES_FROM = "2026-12-05";
 // hard Sunday (Oti, 15.11.2026): football, a long run marked hard (tempo finish) or intervals, from overrides or the plan
 function hardSunday(date){
   const o = (profile.overrides||{})[dateKey(date)];
@@ -324,12 +330,19 @@ function comboDef(w){
     if(cap && c.s > cap){ c.d = c.d.replace(new RegExp("^"+c.s+" × "), cap+" × "); c.s = cap; } if(extra) c.d += extra; return c; };
   const blocks = [
     pick(A, /^Pull ups/), B.blocks.find(x=>x.prog && /^push/.test(x.prog.id)) && structuredClone(B.blocks.find(x=>x.prog && /^push/.test(x.prog.id))),
-    pick(A, /^Bulgarian/, 2, " (legs still sore: keep 3 reps in reserve, skip if stairs still hurt)"), pick(B, /^Pike/, 3), pick(B, /^Dips/, 2),
+    pick(A, /^Bulgarian/, 2, " (legs still sore: keep 3 reps in reserve, fewer reps instead of skipping)"), pick(B, /^Pike/, 3), pick(B, /^Dips/, 2),
     pick(A, /^Copenhagen/, 2), pick(A, /^Hammer/, 2), pick(B, /^DB overhead/, 2), pick(B, /^False grip/, 2)].filter(Boolean);
   const d = {name:"Strength A+B", sub:"Pull + push + light legs, combined", hard:true, min:65, type:"strength", blocks};
   d.sessionKey = "strengthAB"; if(A.deload) d.deload = true;
   return finishDef(d);
 }
+// football week (Oti, 04.12.2026): Strength A+B plus repeated sprints replaces the Wednesday intervals after a football Sunday.
+// Sprints go last so the tick keys of the A+B blocks stay the same as in comboDef.
+function footballWeekDef(w){
+  const d = structuredClone(comboDef(w));
+  d.blocks.push({n:"Repeated sprints", d:"2 series of 6 × 15 s, 20 s walk between the sprints, 3 min easy walk between the series. About 90 %, every sprint as fast as the first, one quick turn halfway like in the hall. Stop the series when you clearly slow down.", s:2});
+  d.name = "Strength A+B + sprints"; d.sub = "Football week: replaces the intervals, football is your hard run"; d.min += 15; d.footballWeek = true;
+  d.lines = d.blocks.map(b=>`${b.n}${b.s>1?` (${b.s} sets)`:""}: ${b.d}`); d.total = d.blocks.reduce((n,b)=>n+b.s,0); return d; }
 function sessionDef(key, w){
   if(key==="strengthAB") return comboDef(w);
   const P = paces(), wb = clamp(w,1,12), dl = DELOAD(wb), cyc = (wb-1)%4, phase = wb<=3?0:wb<=7?1:2;
@@ -525,13 +538,18 @@ function busyFor(date){
   if((profile.footballDates||[]).includes(dateKey(date)) && !cal.some(e=>FB_RE.test(e.t))) t.push({t:"Football", s:toMin(profile.football.s), e:toMin(profile.football.e), src:"tmpl"});
   if(isILD(date)) for(let i=t.length-1;i>=0;i--) if(/songwriting/i.test(t[i].t)) t.splice(i,1);
   if(isILD(date) && !cal.some(e=>ILD_RE.test(e.t))) cal.push({t:"ILD", s:toMin("09:00"), e:toMin("16:00"), src:"cal"});
-  return [...t, ...cal].sort((a,b)=>a.s-b.s);
+  let all = [...t, ...cal];
+  // morning after a football evening (Oti, 04.12.2026): wake at 08:30, so deep work that would start earlier starts one hour after waking
+  if(dateKey(date) >= FOOTBALL_RULES_FROM && footballDay(addDays(date,-1))){ const ds = toMin(FOOTBALL_WAKE) + profile.prepMin;
+    all = all.map(b=> /deep ?work/i.test(b.t) && b.s < ds && b.e > ds + 30 ? {...b, s:ds, shifted:true} : b); }
+  return all.sort((a,b)=>a.s-b.s);
 }
 function wakeFor(date){
-  const anchor = toMin(profile.wake), busy = busyFor(date);
+  const base = toMin(profile.wake), afterMatch = dateKey(date) >= FOOTBALL_RULES_FROM && footballDay(addDays(date,-1));
+  const anchor = afterMatch ? Math.max(base, toMin(FOOTBALL_WAKE)) : base, busy = busyFor(date);
   const first = busy.find(b=>b.e>240 && !b.cont);
-  if(first && first.s < anchor + profile.prepMin){ const wk = first.s - profile.prepMin; return {wake: wk, early: anchor - wk > 30, reason:first.t}; }
-  return {wake: anchor, early:false};
+  if(first && first.s < anchor + profile.prepMin){ const wk = first.s - profile.prepMin; return {wake: wk, early: base - wk > 30, reason:first.t, afterMatch}; }
+  return {wake: anchor, early:false, afterMatch};
 }
 function bedFor(date){
   const next = wakeFor(addDays(date,1));
@@ -541,7 +559,7 @@ function bedFor(date){
   if(typeof isEveningDay==="function" && habits && isEveningDay(date)) target = Math.min(target, toMin(habits.evening.time) + 45);
   const lastEnd = Math.min(1440+120, Math.max(0, ...busyFor(date).filter(b=>b.e>=17*60 && b.e-b.s<=16*60).map(b=>b.e)));
   // football evening (Hero League plan, Oti 14.11.2026): realistic lights out 23:45 (or 60 min after a later end), wake time stays
-  if(isFootball(date) && target < Math.max(23*60+45, lastEnd+60)){ const b = Math.max(23*60+45, lastEnd+60); return {bed:b, late:true, reason:"football", nextWake:next.wake, inBed: next.wake+1440-b, early: next.early, earlyReason: next.reason}; }
+  if(footballDay(date) && target < Math.max(23*60+45, lastEnd+60)){ const b = Math.max(23*60+45, lastEnd+60); return {bed:b, late:true, reason:"football", nextWake:next.wake, inBed: next.wake+1440-b, early: next.early, earlyReason: next.reason}; }
   if(lastEnd && lastEnd + 45 > target) return {bed:lastEnd+60, late:true, reason:"late event", nextWake:next.wake, inBed: next.wake+1440-(lastEnd+60), early: next.early, earlyReason: next.reason};
   return {bed:target, late:false, ramp:target>ideal, nextWake:next.wake, inBed: next.wake+1440-target, early: next.early, earlyReason: next.reason};
 }
@@ -605,6 +623,31 @@ function weekPlan(monday){
       }
       if(!placed) mon.conflict = "Strength A (no free slot after the hard Sunday)";
       mon.strengthAMoved = placed;
+    } }
+  // football week (Oti, 04.12.2026): intervals ran 1 of 6 times since 26.10., four times moved and then dropped. After a football
+  // Sunday the Wednesday intervals drop out (football counts as the hard run) and Strength A+B plus repeated sprints is the one
+  // strength session of the week: Wednesday if it fits there, else Friday, else the flex day. Separate A and B drop out.
+  // Tests (5k, 10k) stay. Days with a logged change stay as they are. If no day has a slot, the old order stays.
+  { const wed = byDow(3), sunPrev = addDays(monday,-1), ov = profile.overrides||{};
+    if(dateKey(monday) >= FOOTBALL_RULES_FROM && footballDay(sunPrev) && wed.session && !ov[dateKey(wed.date)]
+       && wed.session.def.keySession && /^(Intervals|Hill repeats)$/.test(wed.session.def.name)){
+      const c = footballWeekDef(w), fri = byDow(5);
+      const cands = [[wed, wed.session.start], [fri, fri.session ? fri.session.start : toMin("14:00")], ...profile.flex.map(f=>[byDow(f.dow), toMin(f.pref)])];
+      let hit = null;
+      for(const [d, pref] of cands){
+        if(ov[dateKey(d.date)] || (d.session && d!==wed && !/^strength(A|B|AB)$/.test(d.session.def.sessionKey||""))) continue;
+        const tc = findSlot(d.busy, pref, c.min, d.wake.wake+45, d.bed.bed-150);
+        if(tc!=null){ hit = [d, tc]; break; }
+      }
+      if(hit){
+        const [hd, tc] = hit;
+        for(const d of days){
+          if(d.session && !ov[dateKey(d.date)] && (/^strength(A|B|AB)$/.test(d.session.def.sessionKey||"") || d===wed)) d.session = null;
+          if(d.conflict && /Strength|Intervals/.test(d.conflict)) d.conflict = null; }
+        hd.session = {def:c, start:tc, end:tc+c.min, moved:false, footballWeek:true};
+        const mon = byDow(1); mon.strengthAMoved = false;
+        if(mon.session && mon.session.afterHardSunday){ mon.session.def = structuredClone(mon.session.def); mon.session.def.sub = `After football: strength and sprints come on ${DAY_NAMES[hd.date.getDay()]}`; }
+      }
     } }
   // one off changes for single days (Today → Change today's training)
   for(const d of days){
