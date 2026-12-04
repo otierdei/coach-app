@@ -9,12 +9,14 @@ const NT_SRC = {trainer: ["Trainer", "Trainer", "M4 12h2m12 0h2M7 8v8m10-8v8M9 1
   weekly: ["Weekly report", "Wochenbericht", "M5 5h14v14H5z M5 9h14 M9 13h6"],
   monthly: ["Workload review", "Auslastung", "M12 4a8 8 0 1 0 8 8h-8z M14 3v7h7"],
   finance: ["Finance report", "Finanzbericht", "M4 19h16 M7 16V9 M12 16V5 M17 16v-4"],
-  life: ["Life review", "Lebensanalyse", "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"]};
+  life: ["Life review", "Lebensanalyse", "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"],
+  night: ["Night briefing", "Night Briefing", "M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"]};
 let ntItems = (()=>{ try{ return JSON.parse(localStorage.getItem("ohc-notices") || "[]"); }catch(e){ return []; } })();
 let ntOpenId = new URLSearchParams(location.search).get("notice");
 if(ntOpenId) history.replaceState(null, "", location.pathname);
 
-const ntUnseen = () => ntItems.filter(n => n && n.id && !n.seenAt).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+const ntStale = n => n.source === "night" && Date.now() - (Date.parse(n.createdAt || "") || 0) > 16*3600e3;
+const ntUnseen = () => ntItems.filter(n => n && n.id && !n.seenAt && !ntStale(n)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
 function ntAgo(iso){
   const t = Date.parse(iso || ""); if(!t) return "";
   const d = new Date(t), today = new Date(); const days = Math.round((new Date(today.toDateString()) - new Date(d.toDateString()))/864e5);
