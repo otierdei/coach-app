@@ -895,3 +895,19 @@ nav.tabs button{font-size:12px}
 .bd-mt{height:12px;border-radius:6px;background:var(--track);overflow:hidden}
 .bd-mt i{display:block;height:100%;border-radius:6px}
 .bdeck .ntlink{color:var(--ink);display:inline-flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none}
+
+/* briefing at the top of Today with one big button (Oti 04.12.2026) */
+#v-today .bhero{background:var(--accent);color:var(--card);border-radius:20px;padding:16px 16px 14px;margin:4px 0 14px;display:grid;gap:10px}
+#v-today .bhero .bhk{display:flex;justify-content:space-between;font-size:14px;font-weight:600;opacity:.9}
+#v-today .bhero .bh{font:700 21px/1.2 var(--display);margin:0;text-wrap:balance;color:inherit}
+#v-today .bhbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;padding:0 20px;border-radius:16px;background:var(--card);color:var(--accent-ink);font:700 18px/1 var(--display)}
+#v-today .bhbtn span{font-size:24px}
+#v-today .bhbtn:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#v-today .bhsub{display:flex;gap:8px}
+#v-today .bhsub .ghost{flex:1;min-height:44px;color:inherit;border-color:color-mix(in srgb,currentColor 50%,transparent);background:transparent}
+#v-today .bhero.bdone{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#v-today .bhero.bdone .bhk{color:var(--muted);opacity:1}
+#v-today .bhero.bdone .bhbtn{background:var(--accent);color:var(--card);min-height:52px}
+#v-today .bhero.bnight{background:#2d2a45;color:#fff}
+#v-today .bhero.bnight .bhbtn{background:#fff;color:#2d2a45}
+#v-today .ntc .bhero{margin:0 0 10px}

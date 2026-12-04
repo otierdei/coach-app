@@ -26,6 +26,7 @@ function ntAgo(iso){
 function noticesHtml(){
   const list = ntUnseen().slice(0, 3); if(!list.length) return "";
   return `<section class="ntc" aria-label="${L("New results","Neue Ergebnisse")}">${list.map(n => { const s = NT_SRC[n.source] || ["Result","Ergebnis","M5 12h14"];
+    if(n.source === "night") return `<section class="bhero bnight" aria-label="Night Briefing"><div class="bhk"><span>Night Briefing${n.createdAt ? " · " + esc(ntAgo(n.createdAt)) : ""}</span></div><div class="bh">${esc(n.title || "")}</div><button type="button" class="bhbtn" data-notice="${esc(n.id)}">${esc(L("Open briefing","Briefing öffnen"))}<span aria-hidden="true">›</span></button></section>`;
     return `<button type="button" class="ntrow" data-notice="${esc(n.id)}"><span class="ntic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${s[2]}"/></svg></span>
       <span class="ntx"><span class="ntk">${esc(L(s[0], s[1]))} · ${esc(L("new","neu"))}${n.createdAt ? " · " + esc(ntAgo(n.createdAt)) : ""}</span><span class="ntt">${esc(n.title || "")}</span>${n.summary ? `<span class="nts">${esc(n.summary)}</span>` : ""}</span>
       <span class="ntgo" aria-hidden="true">›</span></button>`; }).join("")}${ntUnseen().length > 3 ? `<div class="ntmore">+${ntUnseen().length - 3} ${L("more","weitere")}</div>` : ""}</section>`;
@@ -87,7 +88,7 @@ async function loadNotices(){
 }
 { const rt = renderToday; renderToday = function(){ const r = rt.apply(this, arguments);
     const v = document.getElementById("v-today"), hd = v && v.querySelector(":scope > .calmhd");
-    if(hd && !v.querySelector(":scope > .ntc")){ const h = noticesHtml(); if(h) hd.insertAdjacentHTML("afterend", h); }
+    if(hd && !v.querySelector(":scope > .ntc")){ const h = noticesHtml(); const at = v.querySelector(":scope > .bhero") || hd; if(h) at.insertAdjacentHTML("afterend", h); }
     return r; }; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-notice]"); if(b) openNotice(b.dataset.notice); });
 document.addEventListener("visibilitychange", () => { if(!document.hidden) loadNotices(); });

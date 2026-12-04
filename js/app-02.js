@@ -331,6 +331,15 @@ function renderToday(){
   // A Calm Glance (Oti 04.11.2026): big date, one status sentence, three rings, Top 3, training; the rest under "More today"
   let more = "";
   let html = `<header class="calmhd"><div class="spread" style="align-items:flex-start;flex-wrap:nowrap"><div><h2 class="calmdate">${now.toLocaleDateString(L("en-GB","de-DE"),{weekday:"long"})}<br>${now.toLocaleDateString(L("en-GB","de-DE"),{day:"numeric",month:"long"})}</h2><p class="calmwk">${esc(blockTxt)}</p></div><button type="button" class="ghost fall" id="foldAll"></button></div><p class="calmst" id="calmSt"></p></header>`;
+  // ---- morning briefing first, right under the date, with one big button (Oti 04.12.2026: "ganz oben, nicht suchen") ----
+  if(briefing && briefing.date===k){
+    const head = briefing.headline || (briefing.lines||[]).find(x=>!/^(RECOVERY|SESSION|MUSIC|TASKS|WEEK|MAIL|HEADS UP|TIPS|TONIGHT|YESTERDAY|FAST DAY|ILLNESS RISK)\b/i.test(x)) || "";
+    const done = lg.bDone === briefing.date;
+    html += `<section class="bhero${done?" bdone":""}" aria-label="${L("Morning briefing","Morgenbriefing")}"><div class="bhk"><span>${L("Morning briefing","Morgenbriefing")}${briefing.time?` · ${esc(briefing.time)}`:""}</span>${done?`<span>${L("read","gelesen")}</span>`:""}</div>
+      ${head && !done?`<div class="bh" data-notr>${esc(head.replace(/\[(Certain|Likely|Guessing)\]\s*/gi,""))}</div>`:""}
+      <button type="button" class="bhbtn" data-bdeck="${done?-1:0}">${done?L("Open overview","Übersicht öffnen"):L("Open briefing","Briefing öffnen")}<span aria-hidden="true">›</span></button>
+      ${done?"":`<div class="bhsub"><button type="button" id="btnSpeak" class="ghost play" aria-label="Read the briefing aloud">▶ Play</button><button type="button" class="ghost" id="briefDone" aria-label="${L("Briefing done","Briefing erledigt")}">${L("Done","Fertig")}</button></div>`}</section>`;
+  }
   if(calState.status==="err") html += `<div class="banner y">${esc(calState.msg)}</div>`;
   // next thing today (Oti 23.10.): one line instead of reading the day plan
   { const nm = now.getHours()*60 + now.getMinutes(), hide = typeof WK_HIDE !== "undefined" ? WK_HIDE : /lunch|dinner|mittag|abendessen/i;
@@ -379,17 +388,6 @@ function renderToday(){
   html += calHtml;
   // strain is a ring again (Oti 04.11.2026)
   // ---- morning briefing, read aloud on tap ----
-  if(briefing && briefing.date===k){
-    // visual briefing (Oti 01.12.2026): swipe cards, the last card is an overview that stays reachable all day
-    const head = briefing.headline || (briefing.lines||[]).find(x=>!/^(RECOVERY|SESSION|MUSIC|TASKS|WEEK|MAIL|HEADS UP|TIPS|TONIGHT|YESTERDAY|FAST DAY|ILLNESS RISK)\b/i.test(x)) || "";
-    if(lg.bDone !== briefing.date){
-      html += `<div class="card brief" data-fold="brief" data-ftitle="${L("Morning briefing","Morgenbriefing")}" data-fsum=""><span class="eyebrow">${L("Morning briefing","Morgenbriefing")}${briefing.time?` · ${esc(briefing.time)}`:""}</span>
-        ${head?`<div class="bh" data-notr>${esc(head.replace(/\[(Certain|Likely|Guessing)\]\s*/gi,""))}</div>`:""}
-        <div class="row" style="gap:6px;flex-wrap:nowrap"><button type="button" class="primary play" data-bdeck="0">${L("Swipe through","Durchwischen")} ›</button><button type="button" id="btnSpeak" class="ghost play" aria-label="Read the briefing aloud">▶ Play</button><button type="button" class="ghost" id="briefDone" aria-label="${L("Briefing done, hide for today","Briefing erledigt, heute ausblenden")}">${L("Done","Fertig")}</button></div></div>`;
-    } else {
-      html += `<button type="button" class="briefmini" data-bdeck="-1"><span>${L("Briefing · overview","Briefing · Übersicht")}</span><span aria-hidden="true">›</span></button>`;
-    }
-  }
   // ---- today's training: one hero card, the session itself opens full screen ----
   const exN = s ? s.def.blocks.filter(b=>!b.skip).length : 0, done0 = s && isDone(k, s.def);
   // same order as the banners in the training view, so both screens give the same advice
