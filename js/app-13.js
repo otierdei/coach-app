@@ -173,7 +173,7 @@ function ntCardHtml(c){
   else if(c.kind==="meter"){ body = `<div class="bd-meters">${it.map(x=>{ const mx = ntNum(x.max)||100, p = Math.max(0, Math.min(1, ntNum(x.value)/mx));
       return `<div class="bd-meter"><div class="bd-ml"><span data-notr>${esc(x.label)}</span><b>${esc(x.show ?? x.value)}${c.unit?esc(c.unit):""}</b></div><div class="bd-mt"><i style="width:${(p*100).toFixed(1)}%;background:${lv(x.level)}"></i></div></div>`; }).join("")}</div>${note}`; }
   else if(c.kind==="rows"){ body = `<div>${it.map(x=>`<div class="bd-row"><span class="bd-t" style="color:${lv(x.level)}">${esc(x.k||"·")}</span><span data-notr>${esc(x.t)}</span></div>`).join("")}</div>${note}`; }
-  else if(c.kind==="tiles"){ body = `<div class="bd-grow"><div class="bd-tiles" style="grid-template-columns:repeat(${Math.min(3, it.length||1)},minmax(0,1fr))">${it.slice(0,3).map(x=>`<div class="bd-tile"><b>${esc(x.value)}</b><span data-notr>${esc(x.label)}</span></div>`).join("")}</div>${note}</div>`; }
+  else if(c.kind==="tiles"){ body = `<div class="bd-grow"><div class="bd-tiles" style="grid-template-columns:repeat(${Math.min(3, it.length||1)},minmax(0,1fr))">${it.slice(0,3).map(x=>`<div class="bd-tile"><b${String(x.value??"").length>6?' class="lng"':""}>${esc(x.value)}</b><span data-notr>${esc(x.label)}</span></div>`).join("")}</div>${note}</div>`; }
   else body = `<div class="bd-grow">${note}</div>`;
   return `<section class="bd-c"><span class="bd-k" data-notr>${esc(c.topic||"")}</span>${head}${body}</section>`;
 }

@@ -911,3 +911,6 @@ nav.tabs button{font-size:12px}
 #v-today .bhero.bnight{background:#2d2a45;color:#fff}
 #v-today .bhero.bnight .bhbtn{background:#fff;color:#2d2a45}
 #v-today .ntc .bhero{margin:0 0 10px}
+
+/* word tiles (night briefing "Sporttasche") must not be cut off (05.12.2026) */
+.bd-tile b.lng{font-size:16px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
