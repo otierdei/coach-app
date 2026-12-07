@@ -17,6 +17,10 @@
                  writes to Google Calendar after Oti taps "Add"; the worker never touches the calendar.
      /data       {key, action, ...}                     -> coach docs in D1 (phase 2, 07.11.2026), see data.js.
                  Same request and answer shapes as the Apps Script doPost for readAll, read and write.
+     /raum       {key, force?}                          -> {ok, member, tasks, parts, at, cached, stale?}
+                 (07.12.2026) Oti's open Raum Hub tasks, read only, through the service binding RAUM (Raum Hub worker,
+                 entrypoint RaumFeed). Kept 15 minutes in config "raum_cache"; when Raum Hub fails, the last copy comes
+                 back with stale:true. Nothing is written to Raum Hub or to the coach docs.
    GET /health -> {ok}   GET /vapid -> {publicKey} */
 import { newVapidKeys, sendPush } from "./webpush.js";
 import { readAll, readDoc, writeDoc, applyChange, importDocs, newNotices, briefingPushText, eveningCheck, berlinNow } from "./data.js";
@@ -243,6 +247,25 @@ async function doData(env, b) {
   }
 }
 
+/* ---------- Raum Hub tasks, read only (07.12.2026) ---------- */
+export const RAUM_TTL_MS = 15 * 60 * 1000;
+export async function raumTasks(env, { force = false, now = Date.now() } = {}) {
+  const raw = await cfgGet(env, "raum_cache");
+  let cache = null; try { cache = raw ? JSON.parse(raw) : null; } catch (e) { cache = null; }
+  if (cache && !force && now - Date.parse(cache.at) < RAUM_TTL_MS) return { ...cache, cached: true };
+  if (!env.RAUM || typeof env.RAUM.openTasks !== "function") return cache ? { ...cache, cached: true, stale: true, error: "no binding" } : { ok: false, error: "no binding" };
+  try {
+    const r = await env.RAUM.openTasks(String(env.RAUM_MEMBER || "oti"));
+    if (!r || !r.ok) throw new Error((r && (r.message || r.error)) || "no answer");
+    const rec = { ok: true, member: r.member, tasks: Array.isArray(r.tasks) ? r.tasks : [], parts: Number(r.parts) || 0, at: new Date(now).toISOString() };
+    await cfgSet(env, "raum_cache", JSON.stringify(rec));
+    return { ...rec, cached: false };
+  } catch (e) {
+    const msg = String(e && e.message || e).slice(0, 200);
+    return cache ? { ...cache, cached: true, stale: true, error: msg } : { ok: false, error: msg };
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runEveningCheck(env).catch(e => log(env, "evening", "error", 0, 0, 0, String(e && e.message || e))));
@@ -302,6 +325,7 @@ export default {
       if (url.pathname === "/push") return json(req, await doPush(env, body));
       if (url.pathname === "/data") return json(req, await doData(env, body));
       if (url.pathname === "/assistant") return json(req, await doAssist(env, body));
+      if (url.pathname === "/raum") return json(req, await raumTasks(env, { force: body.force === true }));
       if (url.pathname === "/status") {
         const { results: subs } = await env.DB.prepare("SELECT device, created, seen, last_ok, last_status, fails, substr(endpoint, 1, 40) AS host FROM subs").all();
         const { results: lg } = await env.DB.prepare("SELECT ts, kind, title, sent, delivered, removed, detail FROM log ORDER BY id DESC LIMIT 20").all();

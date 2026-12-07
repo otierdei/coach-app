@@ -6,6 +6,12 @@ workers_dev = true
 [ai]
 binding = "AI"
 
+# Raum Hub (07.12.2026): read only access to Oti's open tasks. Worker to worker inside Cloudflare, no public URL, no secret.
+[[services]]
+binding = "RAUM"
+service = "raumhub"
+entrypoint = "RaumFeed"
+
 [observability]
 enabled = true
 

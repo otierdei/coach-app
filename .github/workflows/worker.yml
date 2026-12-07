@@ -38,7 +38,7 @@ jobs:
           curl -fsS -H "Authorization: Bearer $tok" https://api.cloudflare.com/client/v4/user/tokens/verify | grep -q '"status":"active"' && echo "token verified: active"
 
       - name: Crypto tests (RFC 8291 test vector, VAPID, round trip)
-        run: node test/webpush.test.mjs && node test/evening.test.mjs
+        run: node test/webpush.test.mjs && node test/evening.test.mjs && node test/raum.test.mjs
 
       - name: Find or create the D1 database (EU jurisdiction)
         run: |

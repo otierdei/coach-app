@@ -378,8 +378,10 @@
   };
   // assistant: one sentence -> calendar proposal; Claude runs on the push worker, the API key never reaches the app
   const assist = (text, events) => pushCall("/assistant", {key: cfg.key, text, now: new Date().toString(), events});
+  // Raum Hub tasks (07.12.2026): read only, the worker keeps a 15 minute copy
+  const raum = force => pushCall("/raum", {key: cfg.key, force: !!force});
 
-  window.API = {db, mcp, sample, openCoach, coachUrl, configured, setupCard, bindSetup, call, flushPending, cal, assist,
+  window.API = {db, mcp, sample, openCoach, coachUrl, configured, setupCard, bindSetup, call, flushPending, cal, assist, raum,
     push: {subscribe: pushSubscribe, test: ()=>pushTest(), status: ()=>pushStatus(), url: PUSH_URL},
     // results of the agents (trainer review, property scan, weekly report). Always in the worker, whatever the docs backend.
     notices: {list: ()=>pushCall("/data", {key: cfg.key, action: "read", doc: "notices"}).then(r=>(r.doc && r.doc.data && r.doc.data.items) || []),

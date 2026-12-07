@@ -341,6 +341,7 @@ function viewToday(){
   if(soon.length) h += `<details class="card tk-area" ${soon.length<=5?"open":""}><summary><span>${L("Next 7 days","Nächste 7 Tage")}</span><span class="tk-cnt">${soon.length}</span></summary><div class="list">${soon.map(t=>taskRow(t,{showArea:true,pin:true})).join("")}</div></details>`;
   const hi = open.filter(t=>t.prio==="high" && !t.due && t.today!==k);
   if(hi.length) h += `<details class="card tk-area" ${hi.length<=3?"open":""}><summary><span>${L("High priority, no date","Wichtig, ohne Datum")}</span><span class="tk-cnt">${hi.length}</span></summary><div class="list">${hi.map(t=>taskRow(t,{showArea:true,pin:true})).join("")}</div></details>`;
+  if(typeof raumTodayCard==="function") h += raumTodayCard();
   return h;
 }
 function areaStats(aid, sid){ const ts = tasksDoc.tasks.filter(t=>!t.review && t.area===aid && (sid===undefined || (t.sub||null)===sid)); const open = ts.filter(t=>!t.done); return {open, all:ts, done: ts.filter(t=>t.done && t.doneAt>=weekStart())}; }
@@ -349,13 +350,14 @@ function viewAreas(){
   let h = "";
   for(const a of tasksDoc.areas){
     const S = areaStats(a.id), open = S.open, est = open.reduce((n,t)=>n+Math.max(0,tEst(t)-tSpent(t)),0), isOpen = tkOpenAreas.has(a.id);
-    h += `<details class="card tk-area" data-tk-area="${a.id}" ${isOpen?"open":""}><summary><span>${esc(a.name)}</span><span class="tk-cnt">${open.length} ${L("open","offen")}${est?` · ~${dur(est)}`:""}</span></summary><div style="display:grid;gap:10px">`;
+    h += `<details class="card tk-area" data-tk-area="${a.id}" ${isOpen?"open":""}><summary><span>${esc(a.name)}</span><span class="tk-cnt">${open.length} ${L("open","offen")}${est?` · ~${dur(est)}`:""}${a.id==="raum"&&typeof raumFeed!=="undefined"&&raumFeed.data?` · ${raumFeed.data.tasks.length} Raum Hub`:""}</span></summary><div style="display:grid;gap:10px">`;
     const loose = open.filter(t=>!t.sub || !subOf(a.id,t.sub)).sort(sortTasks);
     if(loose.length) h += `<div class="list">${loose.map(t=>taskRow(t,{pin:true})).join("")}</div>`;
     for(const s of a.sub||[]){ const ts = open.filter(t=>t.sub===s.id).sort(sortTasks);
       h += `<div class="tk-sub"><div class="tk-subh">${esc(s.name)} <span class="muted small">${ts.length}</span></div>${ts.length?`<div class="list">${ts.map(t=>taskRow(t,{pin:true})).join("")}</div>`:`<p class="small muted">${L("Nothing open","Nichts offen")}</p>`}</div>`; }
     if(a.id==="music") h += songRows();
-    if(!open.length && !(a.sub||[]).length) h += `<p class="small muted">${L("Nothing open","Nichts offen")}</p>`;
+    if(a.id==="raum" && typeof raumRows==="function") h += raumRows();
+    if(!open.length && !(a.sub||[]).length && a.id!=="raum") h += `<p class="small muted">${L("Nothing open","Nichts offen")}</p>`;
     h += `<button type="button" class="ghost" data-tk-new="${a.id}" style="justify-self:start">+ ${L("Task in","Aufgabe in")} ${esc(a.name)}</button></div></details>`;
   }
   return h;
