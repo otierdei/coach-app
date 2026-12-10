@@ -139,6 +139,7 @@ document.addEventListener("visibilitychange", async ()=>{ if(document.hidden || 
   if(db && db.peek){ try{ await loadDocs(true); planCache.clear(); render(); if(tab==="today") injectTodayTasks(); }catch(e){} }
   await loadDocs(); if(autoTop3()) saveTasks(); planCache.clear(); if(reconcileTicks()) saveDoc("log", logData);
   startCalendar();
+  ctSync(true);
   switchTab(tab);
   writeSchedule(false);
   syncHealthCalendar().then(()=>syncDrive(false)).then(()=>syncSleepStages()).then(()=>{
