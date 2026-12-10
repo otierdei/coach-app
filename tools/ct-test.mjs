@@ -27,19 +27,19 @@ T.set("doc", doc); T.set("ev", events);
 // 1) today 10.12.: only the sermon on Sun 13.12.
 let r = await T.ctSync(true); let d = T.get().tasksDoc; let neu = d.tasks.slice(n0);
 ok(r && neu.length===1, "10.12.: one new task"); neu.forEach(t=>console.log("   ", t.title, "|", t.due, t.prio, t.area, t.sub, t.stages.length+" stages", "|", t.next));
-ok(neu[0]?.title==="Predigt vorbereiten: Gottesdienst So 13.12." && neu[0].due==="2026-12-12" && neu[0].prio==="high" && neu[0].tpl==="sermon" && neu[0].stages.length===5, "sermon task fields");
+ok(neu[0]?.title==="Predigt vorbereiten: Gottesdienst So 13.12." && neu[0].due==="2026-12-12" && neu[0].prio==="high" && neu[0].tpl==="sermon" && neu[0].stages.length===5 && neu[0].src==="ChurchTools" && neu[0].ctKey==="ct:predigt:2026-12-13", "sermon task fields");
 ok(T.get().calls[0].calendarId.startsWith("c484j807"), "reads the ChurchTools calendar");
 // 2) second run: nothing new
 r = await T.ctSync(true); ok(!r && T.get().tasksDoc.tasks.length===n0+1, "second run creates nothing");
 // 3) Oti deletes the task: never comes back
-d.tasks = d.tasks.filter(t=>!t.src); r = await T.ctSync(true); ok(!r && !d.tasks.some(t=>t.src), "deleted task is not recreated");
+d.tasks = d.tasks.filter(t=>!t.ctKey); r = await T.ctSync(true); ok(!r && !d.tasks.some(t=>t.ctKey), "deleted task is not recreated");
 // 4) 17.12.: Heiligabend, two Lobpreisleitung events -> one task with both times, 9.12. in the past ignored
 T.set("today","2026-12-17"); const n1 = d.tasks.length; r = await T.ctSync(true); neu = T.get().tasksDoc.tasks.slice(n1);
 neu.forEach(t=>console.log("   ", t.title, "|", t.due, t.prio, t.area, t.sub, t.stages.length+" stages", "|", t.next));
 ok(neu.length===1 && neu[0].title==="Lobpreisleitung vorbereiten: Heiligabend Gottesdienst Do 24.12." && /15:30 und 17:30/.test(neu[0].next) && neu[0].due==="2026-12-23" && neu[0].stages.length===5, "Heiligabend: one worship task, both times");
 ok(T.get().tasksDoc.templates.some(t=>t.id==="worship"), "worship template added");
 // 5) E Gitarre / MD / ILD never create tasks
-ok(!T.get().tasksDoc.tasks.some(t=>/gitarre|MD|ILD/.test(t.title) && t.src), "other duties ignored");
+ok(!T.get().tasksDoc.tasks.some(t=>/gitarre|MD|ILD/.test(t.title) && t.ctKey), "other duties ignored");
 // 6) youth sermon goes to Ignite
 const yt = T.ctPlan([{summary:"Predigt (Jugend)", description:"Predigt (Jugend) bei Jugend.", start:{dateTime:"2026-12-18T19:00:00+01:00"}}], [], "2026-12-17");
 ok(yt[0]?.area==="ignite" && yt[0].due==="2026-12-17", "youth sermon -> Ignite, due not before today");

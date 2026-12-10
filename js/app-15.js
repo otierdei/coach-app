@@ -48,11 +48,13 @@ async function ctSync(force){
     const r = await mcp.callTool(CAL_SERVER, "list_events", {calendarId:CT_CAL, startTime:addDays(now,-1).toISOString(), endTime:addDays(now, lead+2).toISOString(), orderBy:"startTime", pageSize:100, timeZone:"Europe/Berlin"});
     ctState.at = Date.now();
     const seen = tasksDoc.ctSeen = Array.isArray(tasksDoc.ctSeen) ? tasksDoc.ctSeen : [];
+    // first live day (10.12.2026) wrote the key into src, which the app shows as "from ..."
+    let fixed = false; for(const t of tasksDoc.tasks) if(/^ct:/.test(t.src||"")){ t.ctKey = t.src; t.src = "ChurchTools"; fixed = true; }
     const add = ctPlan(parsePayload(r.payload), seen, todayK());
-    if(!add.length) return false;
+    if(!add.length){ if(fixed) await saveTasks(); return fixed; }
     if(!tasksDoc.templates.some(t=>t.id==="worship")) tasksDoc.templates.push(structuredClone(CT_WORSHIP_TPL));
     for(const a of add){
-      tasksDoc.tasks.push(newTask({title:a.title, area:a.area, sub:a.sub, prio:a.prio, due:a.due, next:a.next, tpl:a.tpl, src:a.src, stages:stagesFromTpl(a.tpl)}));
+      tasksDoc.tasks.push(newTask({title:a.title, area:a.area, sub:a.sub, prio:a.prio, due:a.due, next:a.next, tpl:a.tpl, src:"ChurchTools", ctKey:a.src, stages:stagesFromTpl(a.tpl)}));
       seen.push(a.src);
     }
     tasksDoc.ctSeen = seen.slice(-200);
