@@ -165,7 +165,8 @@ async function importFiles(files){
     const days = finalize(A);
     for(const [k,v] of Object.entries(days)) health.days[k] = {...(health.days[k]||{}), ...v};
     for(const k of Object.keys(health.days)) if(k < dateKey(addDays(new Date(), -400))) delete health.days[k];
-    const seen = new Set((health.workouts||[]).map(w=>w.date+w.type+Math.round(w.min)));
+    health.workouts = (health.workouts||[]).filter(w=>w.manual || Number(w.min) > 0);
+  const seen = new Set((health.workouts||[]).map(w=>w.date+w.type+Math.round(w.min)));
     health.workouts = [...(health.workouts||[]), ...A.workouts.filter(w=>!seen.has(w.date+w.type+Math.round(w.min)) && !(health.workouts||[]).some(x=>x.manual && x.date===w.date && x.start===w.start))].sort((a,b)=>a.date<b.date?-1:1).slice(-400);
     health.sources = [...new Set([...(health.sources||[]), ...A.sources])];
     health.importedAt = Date.now();
@@ -249,11 +250,19 @@ function parseShortcutTxt(text, A){
   const vo2 = nums("vo2").find(x=>x>=20 && x<=90); if(vo2) (A.vo2 = A.vo2||{})[day] = vo2;
   A.sources.add("Apple Shortcuts"); return true;
 }
+const MUSE_TYPES = {soccer:"Soccer", football:"Soccer", running:"Run", run:"Run", pickleball:"Pickleball", volleyball:"Volleyball", walking:"Walk", walk:"Walk", hiking:"Hike", strength:"Strength", traditionalstrengthtraining:"Strength", functionalstrengthtraining:"Strength"};
+function isMuseWorkouts(j){ return Array.isArray(j?.workouts) && j.workouts.some(w=>w && w.duration_minutes!=null); }
+function museToWorkouts(j){
+  return (j.workouts||[]).map(w=>{ const m = String(w?.start||"").match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})/), min = Math.round(Number(w?.duration_minutes));
+    if(!m || !(min>0)) return null; const t = String(w.type||"").toLowerCase().replace(/[\s_-]/g,""), km = Number(w.distance_km), kcal = Number(w.calories);
+    return {date:m[1], start:m[2].padStart(5,"0"), min, km: km>0 ? Math.round(km*100)/100 : null, kcal: kcal>0 ? Math.round(kcal) : null, type: MUSE_TYPES[t] || (t ? t[0].toUpperCase()+t.slice(1) : "Other"), src:"muse"}; }).filter(Boolean);
+}
 function parseAnyHK(v){ if(!v) return null; const d = /^\d{4}-\d{2}-\d{2} /.test(v) ? parseHK(String(v)) : new Date(v); return isNaN(d) ? null : d; }
 function mergeAgg(A, cutoff){
   const days = finalize(A);
   for(const [k,v] of Object.entries(days)) health.days[k] = {...(health.days[k]||{}), ...Object.fromEntries(Object.entries(v).filter(([,x])=>x!=null))};
   for(const k of Object.keys(health.days)) if(k < dateKey(addDays(new Date(), -400))) delete health.days[k];
+  health.workouts = (health.workouts||[]).filter(w=>w.manual || Number(w.min) > 0);
   const seen = new Set((health.workouts||[]).map(w=>w.date+w.type+Math.round(w.min)));
   health.workouts = [...(health.workouts||[]), ...A.workouts.filter(w=>!seen.has(w.date+w.type+Math.round(w.min)) && !(health.workouts||[]).some(x=>x.manual && x.date===w.date && x.start===w.start))].sort((a,b)=>a.date<b.date?-1:1).slice(-400);
   health.sources = [...new Set([...(health.sources||[]), ...A.sources])];
@@ -279,20 +288,23 @@ async function syncDrive(manual){
     const inFolder = new Set(); folders.forEach(fo=>found.forEach(f=>{ if(f.parentId===fo.id) inFolder.add(f.id); }));
     const seenIds = new Set();
     const files = found.filter(f=>{ if(seenIds.has(f.id)) return false; seenIds.add(f.id); const t=f.title||""; const typeOk = /\.(txt|json)$/i.test(t) || /json|text\/plain/.test(f.mimeType||""); return typeOk && !/health-raw/i.test(t) && (/health/i.test(t) || inFolder.has(f.id)); }).sort((a,b)=>a.modifiedTime<b.modifiedTime?1:-1);
-    const todo = files.filter(f=>manual || health.driveSeen?.[f.id]!==f.modifiedTime).slice(0,5);
+    const isMuseFile = f => /^muse-workouts/i.test(f.title||"");
+    const todo = files.filter(f=>manual || (isMuseFile(f) ? health.museSeen?.[f.id] : health.driveSeen?.[f.id])!==f.modifiedTime).slice(0,8);
     if(!files.length){ driveState = {status:"empty", msg:"No health files in Google Drive from the last 5 days. Open WhatsApp once so the Shortcuts automation runs, then tap Sync now."}; return; }
     if(!todo.length){ driveState = {status:"ok", msg:`Up to date. Newest file: ${files[0].title}`}; return; }
-    const A = newAgg(cutoff), watchWorkouts = [];
+    const A = newAgg(cutoff), watchWorkouts = [], museWorkouts = [];
     for(const f of todo.reverse()){
       const res = await mcp.callTool(DRIVE_SERVER, "download_file_content", {fileId:f.id}, {cache:false});
       const txt = decodeDrive(res.payload ?? res.content?.[0]?.text);
-      if(txt.trim().startsWith("{")){ const j = JSON.parse(txt); if(j.kind==="oti-workouts"){ watchWorkouts.push(...(j.workouts||[])); if(j.pai && j.date){ health.days[j.date] = {...(health.days[j.date]||{}), pai:j.pai.total, paiB:[j.pai.low, j.pai.mod, j.pai.high], paiMin:j.pai.minutes||null}; } } else parseHAE(j, A); } else parseShortcutTxt(txt, A);
-      health.driveSeen = health.driveSeen||{}; health.driveSeen[f.id] = f.modifiedTime;
+      if(txt.trim().startsWith("{")){ const j = JSON.parse(txt); if(j.kind==="oti-workouts"){ watchWorkouts.push(...(j.workouts||[])); if(j.pai && j.date){ health.days[j.date] = {...(health.days[j.date]||{}), pai:j.pai.total, paiB:[j.pai.low, j.pai.mod, j.pai.high], paiMin:j.pai.minutes||null}; } } else if(isMuseWorkouts(j)) museWorkouts.push(...museToWorkouts(j)); else parseHAE(j, A); } else parseShortcutTxt(txt, A);
+      health.driveSeen = health.driveSeen||{}; health.driveSeen[f.id] = f.modifiedTime; if(isMuseFile(f)){ health.museSeen = health.museSeen||{}; health.museSeen[f.id] = f.modifiedTime; }
     }
     const ids = Object.keys(health.driveSeen); if(ids.length>60) for(const id of ids.slice(0, ids.length-60)) delete health.driveSeen[id];
-    const n = mergeAgg(A, cutoff), nw = mergeWatchWorkouts(watchWorkouts);
-    await saveDoc("health", health); if(watchWorkouts.length) await saveDoc("log", logData);
-    driveState = {status:"ok", msg:`Synced ${todo.length} file(s), ${n} day(s) updated${nw?`, ${nw} new workout(s)`:""}.`};
+    const n = mergeAgg(A, cutoff), nw = mergeWatchWorkouts(watchWorkouts), nm = mergeMuseWorkouts(museWorkouts);
+    { const ms = Object.keys(health.museSeen||{}); if(ms.length>30) for(const id of ms.slice(0, ms.length-30)) delete health.museSeen[id]; }
+    await saveDoc("health", health); if(watchWorkouts.length || nm) await saveDoc("log", logData);
+    if(nw || nm){ planCache.clear(); writeSchedule(true); }
+    driveState = {status:"ok", msg:`Synced ${todo.length} file(s), ${n} day(s) updated${nw+nm?`, ${nw+nm} new workout(s)`:""}.`};
   }catch(e){
     const c = e?.code;
     driveState = {status:"err", msg: c ? calMsg(c).replace(/Google Calendar/g,"Google Drive").replace("Showing your weekly template only.","Health data not synced.") : `Health file couldn't be read: ${e.message||e}`};

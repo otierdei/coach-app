@@ -261,11 +261,26 @@ function mergeWatchWorkouts(list){
   for(const w of list){
     const i = health.workouts.findIndex(x=>x.date===w.date && x.start===w.start);
     if(i>=0 && health.workouts[i].manual) continue; // corrected by Oti (e.g. from Zepp): never overwrite
-    if(i>=0) health.workouts[i] = {...health.workouts[i], ...w}; else { health.workouts.push(w); n++; }
+    if(i>=0) health.workouts[i] = {...health.workouts[i], ...w}; else { dropMuseFor(w); health.workouts.push(w); n++; }
     autoTick(w);
   }
   health.workouts.sort((a,b)=>(a.date+(a.start||""))<(b.date+(b.start||""))?-1:1);
   if(list.length) saveDoc("log", logData);
+  return n;
+}
+/* Muse (Meta) is only a backup source (Oti 09.12.2026): the shortcut's watch workouts always win. */
+function wOverlap(a, b){ if(a.date!==b.date) return false; if(!a.start || !b.start) return typeKey(a.type)===typeKey(b.type);
+  const as = toMin(a.start), bs = toMin(b.start); return as < bs+(b.min||1) && bs < as+(a.min||1); }
+function dropMuseFor(w){ if(w.src==="muse") return; health.workouts = (health.workouts||[]).filter(x=>!(x.src==="muse" && !x.manual && wOverlap(x, w))); }
+function mergeMuseWorkouts(list){
+  let n = 0; health.workouts = health.workouts||[];
+  for(const w of list){
+    const i = health.workouts.findIndex(x=>x.src==="muse" && x.date===w.date && x.start===w.start);
+    if(i>=0){ if(!health.workouts[i].manual) health.workouts[i] = {...health.workouts[i], ...w}; continue; }
+    if(health.workouts.some(x=>x.src!=="muse" && wOverlap(x, w))) continue;
+    health.workouts.push(w); n++; autoTick(w);
+  }
+  health.workouts.sort((a,b)=>(a.date+(a.start||""))<(b.date+(b.start||""))?-1:1);
   return n;
 }
 const WTYPES = ["Run","Soccer","Pickleball","Volleyball","Strength","Hike","Other"];

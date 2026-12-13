@@ -250,7 +250,10 @@ function paces(){
   return { E1:p5*1.215, E2:p5*1.424, T:p5*1.06, I:p5*0.985, R:p5*0.94, G:secs(profile.targets.t5k)/5 };
 }
 const FB_RE = /fu(ß|ss)ball|football|kicken/i;
-function isFootball(date){ const k = dateKey(date); return (profile.footballDates||[]).includes(k) || calEventsForDay(date).some(e=>FB_RE.test(e.t)); }
+function isFootball(date){ const k = dateKey(date); return (profile.footballDates||[]).includes(k) || calEventsForDay(date).some(e=>FB_RE.test(e.t)) || soccerEvening(k); }
+// Oti 13.12.2026: a soccer workout from the watch (shortcut or Muse) starting 17:00 or later counts as a football evening, no manual entry needed
+const SOCCER_RE = /soccer|fu(ß|ss)ball|football/i;
+function soccerEvening(k){ return ((health && health.workouts) || []).some(w=>w.date===k && SOCCER_RE.test(String((logData.wtypes||{})[w.date+" "+w.start] || w.type || "")) && (!w.start || toMin(w.start) >= 17*60)); }
 // football from the plan, the calendar or a logged change of the day (Sunday football logged as "Football" counts too)
 function footballDay(date){ return isFootball(date) || (profile.overrides||{})[dateKey(date)]?.key==="football"; }
 // wake time after a football evening (Oti, 04.12.2026): 07:15 after the match did not hold (woke 09:07 to 10:42), so 08:30 is the rule
@@ -573,7 +576,7 @@ function findSlot(busy, pref, len, earliest, latest){
 }
 const planCache = new Map();
 function weekPlan(monday){
-  const key = dateKey(monday)+"|"+(profile.footballDates||[]).join()+"|"+Object.keys(calEvents).length+"|"+JSON.stringify(profile.sessions)+"|"+profile.blockStart+"|"+JSON.stringify(profile.overrides||{})+"|"+Object.values(calEvents).reduce((n,l)=>n+l.length,0)+"|"+progSig();
+  const key = dateKey(monday)+"|"+(profile.footballDates||[]).join()+"|"+((health&&health.workouts)||[]).filter(w=>SOCCER_RE.test(w.type||"")).map(w=>w.date+w.start).join()+"|"+Object.keys(calEvents).length+"|"+JSON.stringify(profile.sessions)+"|"+profile.blockStart+"|"+JSON.stringify(profile.overrides||{})+"|"+Object.values(calEvents).reduce((n,l)=>n+l.length,0)+"|"+progSig();
   if(planCache.has(key)) return planCache.get(key);
   const w = weekIndex(monday);
   const days = [...Array(7)].map((_,i)=>{ const d=addDays(monday,i); const wk=wakeFor(d), bd=bedFor(d); return {date:d, busy:busyFor(d), wake:wk, bed:bd, session:null}; });
