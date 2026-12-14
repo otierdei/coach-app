@@ -483,6 +483,10 @@ function block2Strength(d, key, b, dl){
     const di = d.blocks.findIndex(x=>/^Dips/.test(x.n));
     if(di>=0) d.blocks.splice(di+1, 0, {n:"Straight bar dips", d: dl ? "2 × 5, slow" : `${[5,6,8][Math.min(2,Math.floor((b-1)/4))]} reps on the pull up bar or the low bar at the park: lean over, elbows back, press to straight arms (the top of a muscle up)`, s: dl?2:3,
       alt:[{n:"Bench dips with lean", d:"8 to 10 reps, chest forward over the hands, slow lowering"}]});
+    // Tuck L sit lives on Friday (Oti, 14.12.2026): Monday's Strength A always runs compact, which drops the core finisher
+    const hk = d.blocks.findIndex(x=>/^Hanging knee/.test(x.n));
+    if(hk>=0) d.blocks[hk] = {n:"Tuck L sit", d:`${[10,12,15][Math.min(2,Math.floor((b-1)/4))]} s on the parallel bars or two chairs, knees to chest, shoulders down`, s:3,
+      alt:[{n:"Tuck L sit on the floor", d:"10 to 15 s, hands next to the hips, push the floor away, feet just off the ground"}]};
     d.sub = "Push + muscle up top";
   }
 }
