@@ -123,7 +123,7 @@ export function briefingPushText(data) {
   return (pick.length ? pick : lines.slice(0, 3)).join("\n").slice(0, 500);
 }
 
-/* Evening check (02.12.2026, Oti): at 21:00 Berlin one push, only if today's protein is under the minimum
+/* Evening check (02.12.2026, Oti): at 21:00 Berlin (22:30 on football days) one push, only if today's protein is under the minimum
    or creatine is not ticked. Pure function so it can be tested with the real log.json. */
 export const EVENING_MIN_PROTEIN = 100;
 export function eveningCheck(logData, dayKey, minProtein = EVENING_MIN_PROTEIN) {
@@ -140,7 +140,26 @@ export function eveningCheck(logData, dayKey, minProtein = EVENING_MIN_PROTEIN) 
 
 /* Berlin local date and hour without a timezone library (Intl is available in Workers and Node). */
 export function berlinNow(date = new Date()) {
-  const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const o = Object.fromEntries(f.formatToParts(date).map(x => [x.type, x.value]));
-  return { day: `${o.year}-${o.month}-${o.day}`, hour: Number(o.hour) };
+  return { day: `${o.year}-${o.month}-${o.day}`, hour: Number(o.hour), minute: Number(o.minute) };
+}
+
+/* Football evenings (Oti, 14.12.2026): the 21:00 push lands during the match (Hero League on Sunday evenings,
+   13.12. until 21:26), so on football days the check runs at 22:30. A day counts as football when it is a Sunday,
+   when profile.footballDates has it, when the briefing schedule lists a football commitment, or when the plan
+   override of the day is football. Sunday is the default because Oti often enters the match only afterwards. */
+const FB_RE = /fu(ß|ss)ball|football|soccer|kicken/i;
+export function isFootballDay(dayKey, { profile, schedule, log } = {}) {
+  if (new Date(dayKey + "T12:00:00Z").getUTCDay() === 0) return true;
+  if (((profile && profile.footballDates) || []).includes(dayKey)) return true;
+  const sd = ((schedule && schedule.days) || []).find(d => d && d.date === dayKey);
+  if (sd && (sd.commitments || []).some(c => FB_RE.test(String(c)))) return true;
+  const ov = log && log.overrides && log.overrides[dayKey];
+  return !!(ov && ov.key === "football");
+}
+/* Slot of the evening check: 21:00 normally, 22:30 on football days. The crons fire at :00 and :30 of the UTC hours
+   that cover 21 and 22 Berlin in summer and winter; only the run that lands on the slot acts. */
+export function eveningSlotDue(hour, minute, football) {
+  return football ? (hour === 22 && minute >= 30) : (hour === 21 && minute < 30);
 }

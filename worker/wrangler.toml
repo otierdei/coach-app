@@ -23,5 +23,6 @@ database_id = "__D1_ID__"
 migrations_dir = "migrations"
 
 # Evening check (02.12.2026): 21:00 Berlin = 20:00 UTC in winter, 19:00 UTC in summer. The worker acts only on Berlin hour 21.
+# Football days (14.12.2026): 22:30 Berlin = 21:30 UTC in winter, 20:30 UTC in summer.
 [triggers]
-crons = ["0 19,20 * * *"]
+crons = ["0 19,20 * * *", "30 20,21 * * *"]

@@ -23,7 +23,7 @@
                  back with stale:true. Nothing is written to Raum Hub or to the coach docs.
    GET /health -> {ok}   GET /vapid -> {publicKey} */
 import { newVapidKeys, sendPush } from "./webpush.js";
-import { readAll, readDoc, writeDoc, applyChange, importDocs, newNotices, briefingPushText, eveningCheck, berlinNow } from "./data.js";
+import { readAll, readDoc, writeDoc, applyChange, importDocs, newNotices, briefingPushText, eveningCheck, berlinNow, isFootballDay, eveningSlotDue } from "./data.js";
 
 const SUBJECT = "https://otierdei.github.io/coach-app/";
 const ORIGINS = ["https://otierdei.github.io"];
@@ -190,18 +190,22 @@ async function doPush(env, body) {
   return { ok: delivered > 0, sent: subs.length, delivered, removed, results };
 }
 
-/* 21:00 Berlin: one push if protein or creatine is missing today. The cron fires at 19:00 and 20:00 UTC
-   (21:00 Berlin in summer and in winter); only the run that lands on Berlin hour 21 acts.
+/* 21:00 Berlin (22:30 on football days, 14.12.2026): one push if protein or creatine is missing today. The crons
+   fire at 19:00, 20:00, 20:30 and 21:30 UTC; only the run that lands on the slot of the day acts.
    force: true (from /data action eveningCheck) skips the hour test; dry: true only reports. */
 async function runEveningCheck(env, { force = false, dry = false, now = new Date() } = {}) {
-  const { day, hour } = berlinNow(now);
-  if (!force && hour !== 21) return { ok: true, skipped: "hour " + hour };
+  const { day, hour, minute } = berlinNow(now);
+  // cheap hour test first, so the runs outside 21:00 to 22:59 Berlin never read D1
+  if (!force && hour !== 21 && hour !== 22) return { ok: true, skipped: "hour " + hour };
   // only when the app really keeps its data here, otherwise the D1 log is stale and the push would be wrong
   if ((await cfgGet(env, "data_live")) !== "1") return { ok: true, skipped: "data not live on cloudflare" };
   if (!dry && (await cfgGet(env, "evening_check")) === day) return { ok: true, skipped: "already checked " + day };
   const doc = await readDoc(env, "log");
+  const [prof, sched] = await Promise.all([readDoc(env, "profile"), readDoc(env, "schedule")]);
+  const football = isFootballDay(day, { profile: prof && prof.data, schedule: sched && sched.data, log: doc && doc.data });
+  if (!force && !eveningSlotDue(hour, minute, football)) return { ok: true, skipped: `${hour}:${String(minute).padStart(2, "0")} not the slot (football ${football})` };
   const c = eveningCheck(doc && doc.data, day);
-  if (dry) return { ok: true, day, dry: true, ...c };
+  if (dry) return { ok: true, day, dry: true, football, ...c };
   await cfgSet(env, "evening_check", day);
   if (!c.send) { await log(env, "evening", "all logged", 0, 0, 0, day + " protein " + c.protein); return { ok: true, day, ...c }; }
   const p = await doPush(env, { title: c.title, body: c.body, tag: "evening", url: "./", by: "evening " + day });
