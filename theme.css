@@ -979,3 +979,9 @@ body:has(#v-life:not([hidden])){background:#F4F1EC}
 body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#23211E;color:#F4F1EC}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#F0EBE4;color:#1B1A18}}
 :root[data-theme="dark"] body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#F0EBE4;color:#1B1A18}
+/* B: the morning briefing is THE lime card (hero tokens), dark ink on it; the night briefing a quiet dark card, no purple */
+#v-today .bhero{background:var(--hero);color:var(--hero-ink)}
+#v-today .bhero .bhbtn{background:#111214;color:#C8F55A}
+#v-today .bhero.bnight{background:#1C1D20;color:#F4F4F1;border:1px solid #2E3034}
+#v-today .bhero.bnight .bhbtn{background:#C8F55A;color:#111214}
+#v-today .bhero.bdone .bhbtn{background:var(--hero);color:var(--hero-ink)}
