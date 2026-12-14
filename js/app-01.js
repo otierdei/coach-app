@@ -335,6 +335,7 @@ function comboDef(w){
     pick(A, /^Pull ups/), B.blocks.find(x=>x.prog && /^push/.test(x.prog.id)) && structuredClone(B.blocks.find(x=>x.prog && /^push/.test(x.prog.id))),
     pick(A, /^Bulgarian/, 2, " (legs still sore: keep 3 reps in reserve, fewer reps instead of skipping)"), pick(B, /^Pike/, 3), pick(B, /^Dips/, 2),
     pick(A, /^Copenhagen/, 2), pick(A, /^Hammer/, 2), pick(B, /^DB overhead/, 2), pick(B, /^False grip/, 2)].filter(Boolean);
+  if(w>=13 && !DELOAD(w)) blocks.push(PLYO_B());
   const d = {name:"Strength A+B", sub:"Pull + push + light legs, combined", hard:true, min:65, type:"strength", blocks};
   d.sessionKey = "strengthAB"; if(A.deload) d.deload = true;
   return finishDef(d);
@@ -342,7 +343,7 @@ function comboDef(w){
 // football week (Oti, 04.12.2026): Strength A+B plus repeated sprints replaces the Wednesday intervals after a football Sunday.
 // Sprints go last so the tick keys of the A+B blocks stay the same as in comboDef.
 function footballWeekDef(w){
-  const d = structuredClone(comboDef(w));
+  const d = structuredClone(comboDef(w)); d.blocks = d.blocks.filter(b=>!/^Plyos/.test(b.n));   // sprints are the jumping work in a football week
   d.blocks.push({n:"Repeated sprints", d:"2 series of 6 × 15 s, 20 s walk between the sprints, 3 min easy walk between the series. About 90 %, every sprint as fast as the first, one quick turn halfway like in the hall. Stop the series when you clearly slow down.", s:2});
   d.name = "Strength A+B + sprints"; d.sub = "Football week: replaces the intervals, football is your hard run"; d.min += 15; d.footballWeek = true;
   d.lines = d.blocks.map(b=>`${b.n}${b.s>1?` (${b.s} sets)`:""}: ${b.d}`); d.total = d.blocks.reduce((n,b)=>n+b.s,0); return d; }
@@ -450,9 +451,15 @@ function sessionDef(key, w){
           alt:[{n:"Dead hang", d:"30 s, full grip, shoulders active, no swinging"}]}]};
     }
   }
+  // plyometrics (Oti, 14.12.2026): from week 13 at the start of strength work. Appended as the LAST block (tick keys of
+  // earlier blocks stay valid) and named "Plyos" so match day rules can drop it; the name tells Oti to do it first.
+  if(w>=13 && !dl && key==="strengthA"){ const bj = d.blocks.find(b=>/^Broad jumps/.test(b.n)); if(bj) bj.d += ". Then 2 × 20 pogo hops: stiff ankles, quick ground contact, about 85 contacts in all"; }
+  if(w>=13 && !dl && key==="strengthB") d.blocks.push(PLYO_B());
   d.sessionKey = key; if(dl) d.deload = true;
   return finishDef(d);
 }
+const PLYO_B = () => ({n:"Plyos · do these first, right after the warm up", d:"2 × 20 pogo hops (stiff ankles, quick contacts), 2 × 6 skater bounds per side (stick each landing 1 s), 2 × 5 single leg forward hops per leg (pistol prep). Full intent, 60 to 90 s rest, about 80 contacts. Skip if your legs are sore.", s:2,
+  alt:[{n:"Low plyos", d:"2 × 20 pogo hops and 2 × 10 lateral line hops, about 60 contacts, for small spaces"}]});
 function easyRunDef(min, fast){
   const P = paces(), E = `${pace(P.E2)} to ${pace(P.E1)}, HR under ${fast?145:150}`;
   const blocks = [{n:`${min} min easy`, d: fast? E+". Fasted: truly easy, walk if it feels hard." : E, s:1}];
@@ -575,8 +582,120 @@ function findSlot(busy, pref, len, earliest, latest){
   return null;
 }
 const planCache = new Map();
+/* ================= coach: load, match days, goal guard (Oti, 14.12.2026) =================
+   Oti: "the plan does not adapt to my strain or my changes". Before this, weekPlan only knew fixed rules.
+   Backtest on his own data 02.11. to 14.12.2026 (leg fatigue below, decay 1.5 days): the 4 days he cut the plan himself
+   (09.11., 16.11., 23.11., 14.12.) scored 106, 113, 107, 146; every day that was not a Monday after football scored 66 at most.
+   The only other day over 100 (07.12., 101) had HRV 24 % above baseline and the easy run went well, so HRV decides
+   between a recovery run and a rest day. Research (14.12.2026): load ratios (ACWR) are not used as a hard injury rule,
+   match fatigue can last up to 72 h, so the match day is the anchor of the week. */
+const COACH_FROM = "2026-12-15";            // rules act on days from here on; past days keep the plan they had
+const LEG_TAU = 1.5, LEG_HIGH = 100, LEG_FULL = 140;
+const coachToday = () => (typeof window!=="undefined" && window.__coachToday) || dateKey(new Date());
+function runMinutes(k){ return (health.workouts||[]).filter(w=>w.date===k && /run/i.test(w.type||"")).reduce((n,w)=>n+(w.min||0),0); }
+// leg load of one finished day: football (watch zones), runs and strength with legs
+function legLoadOf(k){
+  const lg = logData.days[k]||{}, done = lg.done||{}, rir = lg.rir||{}, ws = (health.workouts||[]).filter(w=>w.date===k);
+  let L = 0;
+  const fbW = ws.find(w=>SOCCER_RE.test(String((logData.wtypes||{})[w.date+" "+w.start]||w.type||"")) || (done.football && (w.min||0)>=60 && !/run/i.test(w.type||"")));
+  if(done.football || fbW){ const m = fbW?.min || 120, hi = fbW?.zones ? (fbW.zones[3]+fbW.zones[4])/100 : 0.35; L += m*(0.4+1.6*hi); }
+  if(done.strengthA || done.strengthAB) L += 45 + (((rir.strengthA ?? rir.strengthAB) === 0) ? 15 : 0);
+  if(done.strengthB) L += 5;
+  const rm = runMinutes(k);
+  if(done.intervals || done.test5k) L += 60;
+  else if(done.long) L += (rm||60)*0.8;
+  else if(done.easy) L += (rm||35)*0.5 + 20;
+  else if(done.easyRun || rm) L += (rm||30)*0.5;
+  return L;
+}
+function legFatigue(date){ let F = 0; for(let e=1;e<=7;e++) F += legLoadOf(dateKey(addDays(date,-e)))*Math.exp(-(e-0.5)/LEG_TAU); return Math.round(F); }
+function readinessOf(date){
+  const h = health.days[dateKey(date)]||{}, B = baselines(date);
+  return { hrv: h.hrv && B.hrv ? Math.round((h.hrv/B.hrv-1)*100) : null, rhr: h.rhr && B.rhr ? Math.round((h.rhr-B.rhr)*10)/10 : null };
+}
+function legHeavy(def){ return !!def && (/^(strengthA|strengthAB|intervals|test5k|long|easy)$/.test(def.sessionKey||"") || def.footballWeek); }
+function coachSig(){ const t = fromKey(coachToday()), r = readinessOf(t); return coachToday()+":"+legFatigue(t)+":"+r.hrv+":"+r.rhr; }
+// put a displaced session on a later free day of the same week (not the day before or two days before a match)
+function coachMove(days, from, def, w){
+  for(const d of days){
+    if(d.date <= from.date || d.session || dateKey(d.date) < coachToday() || (profile.overrides||{})[dateKey(d.date)]) continue;
+    if(footballDay(d.date) || footballDay(addDays(d.date,1)) || (legHeavy(def) && footballDay(addDays(d.date,2)))) continue;
+    if(isFast(d.date) && def.hard) continue;
+    const t = findSlot(d.busy, toMin("17:00"), def.min, d.wake.wake+45, d.bed.bed-(def.hard?150:90));
+    if(t!=null){ d.session = {def, start:t, end:t+def.min, moved:true, fromDay:SHORT[from.date.getDay()]}; return d; }
+  }
+  return null;
+}
+const CN = (d, en, de, why_en, why_de) => (d.coach = d.coach||[]).push({t:L(en,de), why:L(why_en,why_de), de:{t:de, why:why_de}});
+function coachAdjust(days, w){
+  const ov = profile.overrides||{}, today = coachToday();
+  for(const d of days){
+    const k = dateKey(d.date); if(k < COACH_FROM || ov[k] || !d.session || d.session.def.type==="sport") continue;
+    const def = d.session.def;
+    // match day minus 1: rest (Oti 14.12.2026 chose a rest day before the Hero League)
+    if(footballDay(addDays(d.date,1))){
+      CN(d, `Rest day instead of ${def.name}`, `Ruhetag statt ${def.name}`,
+        "Match tomorrow: fresh legs. Optional 10 to 15 min activation (skips, 3 short strides, mobility).",
+        "Morgen Spiel: frische Beine. Optional 10 bis 15 min Aktivierung (Skippings, 3 kurze Steigerungen, Mobility).");
+      if(def.keySession && !coachMove(days, d, def, w)) d.lost = (d.lost||[]).concat(def.name);
+      d.session = null; d.conflict = null; d.coachRest = true; continue;
+    }
+    // match day minus 2: no heavy legs, no plyometrics
+    if(footballDay(addDays(d.date,2))){
+      if(/^strength(A|AB)$/.test(def.sessionKey||"") || def.footballWeek){
+        const B = noPlyo(sessionDef("strengthB", w));
+        d.session = {...d.session, def:B, end:d.session.start+B.min};
+        CN(d, `Strength B instead of ${def.name}`, `Strength B statt ${def.name}`,
+          "Match in 2 days: upper body only. Leg strength 48 h before a match costs sprint power.",
+          "In 2 Tagen Spiel: nur Oberkörper. Beinkraft 48 h vor dem Spiel kostet Sprintkraft.");
+      } else if(def.type==="strength"){ const B = noPlyo(def); if(B.blocks.length!==def.blocks.length){ d.session = {...d.session, def:B}; CN(d, "No plyometrics today", "Heute keine Sprünge", "Match in 2 days.", "In 2 Tagen Spiel."); } }
+      else if(def.hard){
+        const moved = coachMove(days, d, def, w);
+        const e = easyRunDef(30, isFast(d.date)); d.session = {...d.session, def:e, end:d.session.start+e.min};
+        CN(d, `Easy run instead of ${def.name}`, `Lockerer Lauf statt ${def.name}`,
+          moved ? `Match in 2 days. ${def.name} moves to ${DAY_NAMES[moved.date.getDay()]}.` : "Match in 2 days, and no free day for it this week.",
+          moved ? `In 2 Tagen Spiel. ${def.name} rutscht auf ${L(DAY_NAMES[moved.date.getDay()], ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][moved.date.getDay()])}.` : "In 2 Tagen Spiel, und diese Woche ist kein freier Tag dafür.");
+        if(!moved) d.lost = (d.lost||[]).concat(def.name);
+      }
+    }
+    // today: leg fatigue and readiness
+    if(k===today && d.session && (legHeavy(d.session.def) || d.session.afterHardSunday)){
+      const cur = d.session.def, F = legFatigue(d.date), r = readinessOf(d.date);
+      const redPhys = r.hrv!=null && r.hrv<=-15 && r.rhr!=null && r.rhr>=4;
+      if(F>=LEG_HIGH || redPhys){
+        const nums = `leg load ${F}, HRV ${r.hrv==null?"?":(r.hrv>=0?"+":"")+r.hrv+" %"}, resting HR ${r.rhr==null?"?":(r.rhr>=0?"+":"")+r.rhr}`;
+        const numsDe = `Beinlast ${F}, HRV ${r.hrv==null?"?":(r.hrv>=0?"+":"")+r.hrv+" %"}, Ruhepuls ${r.rhr==null?"?":(r.rhr>=0?"+":"")+r.rhr}`;
+        if((cur.keySession || /^strength(A|AB)$/.test(cur.sessionKey||"") || cur.footballWeek) && !cur.afterHardSunday){
+          const moved = coachMove(days, d, cur, w); if(!moved) d.lost = (d.lost||[]).concat(cur.name);
+        }
+        if(F<LEG_FULL && !redPhys && r.hrv!=null && r.hrv>=15){
+          if(d.session.afterHardSunday) continue;   // already the recovery run
+          const e = easyRunDef(25, isFast(d.date)); e.name = "Recovery run"; e.sub = "HR under 140, walk if the legs are heavy";
+          d.session = {...d.session, def:e, end:d.session.start+e.min};
+          CN(d, `Recovery run instead of ${cur.name}`, `Erholungslauf statt ${cur.name}`, `Legs still loaded (${nums}), but your body recovered well.`, `Beine noch belastet (${numsDe}), aber dein Körper hat sich gut erholt.`);
+        } else {
+          d.session = null; d.conflict = null; d.coachRest = true;
+          CN(d, `Rest day instead of ${cur.name}`, `Ruhetag statt ${cur.name}`, `Your legs have not recovered yet (${nums}). A 20 to 30 min walk is enough.`, `Deine Beine sind noch nicht erholt (${numsDe}). 20 bis 30 min Spaziergang reichen.`);
+        }
+      }
+    }
+  }
+}
+function noPlyo(def){ const d = structuredClone(def); d.blocks = d.blocks.filter(b=>!/^Plyos/.test(b.n)); d.lines = d.blocks.map(b=>`${b.n}${b.s>1?` (${b.s} sets)`:""}: ${b.d}`); d.total = d.blocks.reduce((n,b)=>n+b.s,0); return d; }
+// goal guard (Oti, 14.12.2026): every week 2 pulling sessions (muscle up, 12 pull ups), 1 leg or pistol session, 1 quality run (10k sub 45)
+function goalGuard(days){
+  const ss = days.map(d=>d.session?.def).filter(Boolean);
+  const pull = ss.filter(x=>/^strength/.test(x.sessionKey||"") || x.footballWeek).length;
+  const legs = ss.filter(x=>/^strength(A|AB)$/.test(x.sessionKey||"") || x.footballWeek).length;
+  const qual = ss.filter(x=>/^(intervals|test5k)$/.test(x.sessionKey||"") || (x.sessionKey==="long" && x.hard)).length;
+  const miss = [];
+  if(pull<2) miss.push(L(`pulling ${pull}/2 (muscle up, pull ups)`, `Ziehen ${pull}/2 (Muscle up, Klimmzüge)`));
+  if(legs<1) miss.push(L("legs 0/1 (pistol)", "Beine 0/1 (Pistol)"));
+  if(qual<1) miss.push(L("quality run 0/1 (10k goal)", "Qualitätslauf 0/1 (10k Ziel)"));
+  return {pull, legs, qual, miss};
+}
 function weekPlan(monday){
-  const key = dateKey(monday)+"|"+(profile.footballDates||[]).join()+"|"+((health&&health.workouts)||[]).filter(w=>SOCCER_RE.test(w.type||"")).map(w=>w.date+w.start).join()+"|"+Object.keys(calEvents).length+"|"+JSON.stringify(profile.sessions)+"|"+profile.blockStart+"|"+JSON.stringify(profile.overrides||{})+"|"+Object.values(calEvents).reduce((n,l)=>n+l.length,0)+"|"+progSig();
+  const key = coachSig()+"|"+dateKey(monday)+"|"+(profile.footballDates||[]).join()+"|"+((health&&health.workouts)||[]).filter(w=>SOCCER_RE.test(w.type||"")).map(w=>w.date+w.start).join()+"|"+Object.keys(calEvents).length+"|"+JSON.stringify(profile.sessions)+"|"+profile.blockStart+"|"+JSON.stringify(profile.overrides||{})+"|"+Object.values(calEvents).reduce((n,l)=>n+l.length,0)+"|"+progSig();
   if(planCache.has(key)) return planCache.get(key);
   const w = weekIndex(monday);
   const days = [...Array(7)].map((_,i)=>{ const d=addDays(monday,i); const wk=wakeFor(d), bd=bedFor(d); return {date:d, busy:busyFor(d), wake:wk, bed:bd, session:null}; });
@@ -652,6 +771,7 @@ function weekPlan(monday){
         if(mon.session && mon.session.afterHardSunday){ mon.session.def = structuredClone(mon.session.def); mon.session.def.sub = `After football: strength and sprints come on ${DAY_NAMES[hd.date.getDay()]}`; }
       }
     } }
+  coachAdjust(days, w);
   // one off changes for single days (Today → Change today's training)
   for(const d of days){
     const o = (profile.overrides||{})[dateKey(d.date)]; if(!o) continue;
@@ -678,7 +798,21 @@ function weekPlan(monday){
   }
   // hard day after a late night becomes a flag
   days.forEach((d,i)=>{ const prev = i>0? days[i-1] : {bed:bedFor(addDays(d.date,-1))}; d.afterLate = prev.bed.late && prev.bed.bed >= 23*60+30; });
-  const res = {w, days}; planCache.clear(); planCache.set(key,res); return res;
+  // goal guard fills a missing pulling dose on Oti's flex day (Tuesday evening), never before a match
+  let guard = null;
+  if(dateKey(addDays(monday,6)) >= COACH_FROM){
+    guard = goalGuard(days);
+    if(guard.pull<2) for(const f of profile.flex||[]){
+      const fd = byDow(f.dow), fk = dateKey(fd.date);
+      if(fd.session || fk < COACH_FROM || fk < coachToday() || (profile.overrides||{})[fk] || footballDay(fd.date) || footballDay(addDays(fd.date,1)) || isFast(fd.date)) continue;
+      const B = noPlyo(sessionDef("strengthB", w)), t = findSlot(fd.busy, toMin(f.pref), B.min, fd.wake.wake+45, fd.bed.bed-150);
+      if(t==null) continue;
+      fd.session = {def:B, start:t, end:t+B.min, moved:false};
+      CN(fd, "Strength B on your flex day", "Strength B an deinem Flex Tag", "Only 1 pulling session this week; the muscle up and 12 pull ups need 2.", "Diese Woche nur 1 Zugeinheit; Muscle up und 12 Klimmzüge brauchen 2.");
+      guard = goalGuard(days); break;
+    }
+  }
+  const res = {w, days, guard}; planCache.clear(); planCache.set(key,res); return res;
 }
 function dayFromPlan(date){ return weekPlan(mondayOf(date)).days.find(d=>dateKey(d.date)===dateKey(date)); }
 
