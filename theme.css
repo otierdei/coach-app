@@ -914,3 +914,68 @@ nav.tabs button{font-size:12px}
 
 /* word tiles (night briefing "Sporttasche") must not be cut off (05.12.2026) */
 .bd-tile b.lng{font-size:16px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
+
+/* ===== Design B "Hybrid" (14.12.2026, Oti: "ich mag dieses Design", from the Instagram carousel). Last layer, overrides
+   Warm, Pigment and Design A tokens. Dark: near black, one neon lime accent. Light: lime only as a surface (briefing card,
+   active tab); text, rings and lines take a dark olive so they stay readable on white. No orange. Life keeps its own
+   Practicing the Way palette (paper in light, warm brown in dark) and a serif, see the end of this block. ===== */
+:root{--bg:#F4F4F1;--card:#FFFFFF;--card-2:#ECECE7;--card-3:#E2E2DD;--line:#E2E2DD;--ink:#141414;--ink-2:#3A3A37;--muted:#5E5E5A;
+  --accent:#4F7000;--accent-ink:#4A6A00;--on-accent:#FFFFFF;--sage:#4F7000;
+  --hero:#C8F55A;--hero-ink:#111214;--hero-muted:#3A4A12;--hero-accent:#111214;--hero-line:rgba(17,18,20,.14);
+  --strain:#4F7000;--steps:#4F7000;--sleep:#3A3A37;--protein:#4F7000;--lift:#4F7000;--run:#3A3A37;--sport:#4F7000;--focus:#4F7000;--meal:#5E5E5A;
+  --rec-g:#4F7000;--rec-y:#8A6A00;--rec-r:#B23A2E;--g-ink:#3E5800;--y-ink:#6E5400;--r-ink:#8E2A20;
+  --g-soft:rgba(79,112,0,.12);--y-soft:rgba(138,106,0,.13);--r-soft:rgba(178,58,46,.11);
+  --s-deep:#141414;--s-rem:#6E9A00;--s-light:#D2D2CC;--s-awake:#B23A2E;--z5:#3E5800;
+  --work:#4F7000;--work-on:#FFFFFF;--work-soft:rgba(79,112,0,.10);--work-ink:#3E5800;--track:rgba(20,20,20,.08);
+  --glass:rgba(255,255,255,.82);--glass-line:rgba(20,20,20,.08);--glass-on:#C8F55A;--glass-ink:#5E5E5A}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#111214;--card:#1C1D20;--card-2:#2A2C30;--card-3:#34363A;--line:#2E3034;--ink:#F4F4F1;--ink-2:#D6D6D2;--muted:#A3A3A0;
+  --accent:#C8F55A;--accent-ink:#D4F77A;--on-accent:#111214;--sage:#A9D64A;
+  --hero:#C8F55A;--hero-ink:#111214;--hero-muted:#2B3A0A;--hero-accent:#111214;--hero-line:rgba(17,18,20,.16);
+  --strain:#C8F55A;--steps:#C8F55A;--sleep:#D6D6D2;--protein:#C8F55A;--lift:#C8F55A;--run:#D6D6D2;--sport:#C8F55A;--focus:#C8F55A;--meal:#A3A3A0;
+  --rec-g:#A9D64A;--rec-y:#F2D16B;--rec-r:#FF8A7A;--g-ink:#C8F55A;--y-ink:#F2D16B;--r-ink:#FF9A8A;
+  --g-soft:rgba(200,245,90,.12);--y-soft:rgba(242,209,107,.13);--r-soft:rgba(255,138,122,.12);
+  --s-deep:#C8F55A;--s-rem:#8FB43A;--s-light:#4A4C50;--s-awake:#FF8A7A;--z5:#C8F55A;
+  --work:#C8F55A;--work-on:#111214;--work-soft:rgba(200,245,90,.10);--work-ink:#C8F55A;--track:rgba(244,244,241,.10);
+  --glass:rgba(28,29,32,.9);--glass-line:rgba(255,255,255,.08);--glass-on:#C8F55A;--glass-ink:#A3A3A0;--glass-shadow:0 8px 30px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#111214;--card:#1C1D20;--card-2:#2A2C30;--card-3:#34363A;--line:#2E3034;--ink:#F4F4F1;--ink-2:#D6D6D2;--muted:#A3A3A0;
+  --accent:#C8F55A;--accent-ink:#D4F77A;--on-accent:#111214;--sage:#A9D64A;
+  --hero:#C8F55A;--hero-ink:#111214;--hero-muted:#2B3A0A;--hero-accent:#111214;--hero-line:rgba(17,18,20,.16);
+  --strain:#C8F55A;--steps:#C8F55A;--sleep:#D6D6D2;--protein:#C8F55A;--lift:#C8F55A;--run:#D6D6D2;--sport:#C8F55A;--focus:#C8F55A;--meal:#A3A3A0;
+  --rec-g:#A9D64A;--rec-y:#F2D16B;--rec-r:#FF8A7A;--g-ink:#C8F55A;--y-ink:#F2D16B;--r-ink:#FF9A8A;
+  --g-soft:rgba(200,245,90,.12);--y-soft:rgba(242,209,107,.13);--r-soft:rgba(255,138,122,.12);
+  --s-deep:#C8F55A;--s-rem:#8FB43A;--s-light:#4A4C50;--s-awake:#FF8A7A;--z5:#C8F55A;
+  --work:#C8F55A;--work-on:#111214;--work-soft:rgba(200,245,90,.10);--work-ink:#C8F55A;--track:rgba(244,244,241,.10);
+  --glass:rgba(28,29,32,.9);--glass-line:rgba(255,255,255,.08);--glass-on:#C8F55A;--glass-ink:#A3A3A0;--glass-shadow:0 8px 30px rgba(0,0,0,.4)}
+/* B: active tab is a lime pill with dark ink, in both modes */
+nav.tabs button[aria-selected=true],body.on-tasks nav.tabs button[aria-selected=true]{background:var(--glass-on);color:#111214}
+/* B: rounder, bolder cards and big display numbers like the mockups */
+.card{border-radius:24px}
+#v-today .calmdate{letter-spacing:-.02em}
+/* B, Life (Oti 14.12.2026: "passt die Life Seite mehr an Practicing the Way an", dark = warm brown): the original
+   Practicing the Way palette from styles.css again, NOT the app tokens; a serif for headings, quotes and practices. */
+.ptw{--pw-font:"Figtree","DM Sans",var(--body);
+  --pw-bg:#F4F1EC; --pw-card:#FFFFFF; --pw-ink:#23211E; --pw-ink2:#4A4640; --pw-muted:#77716A; --pw-line:#E3DCD2;
+  --pw-prayer:#8E9EA8; --pw-fast:#35424B; --pw-sol:#2F4A3D; --pw-comm:#6E2C23; --pw-serv:#CBBFB0; --pw-other:#E6CF86;
+  --pw-goal:#C9943F; --pw-goal-ink:#FFFFFF; --pw-pill:#23211E; --pw-pill-ink:#F4F1EC; --pw-done:#2F4A3D}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .ptw{
+  --pw-bg:#1B1A18; --pw-card:#252320; --pw-ink:#F0EBE4; --pw-ink2:#D2CBC1; --pw-muted:#A69E93; --pw-line:#3A3631;
+  --pw-prayer:#9FB0BA; --pw-fast:#7F93A1; --pw-sol:#6FA389; --pw-comm:#C0695C; --pw-serv:#B7AB9B; --pw-other:#E3C66E;
+  --pw-goal:#B7842F; --pw-goal-ink:#FFFFFF; --pw-pill:#F0EBE4; --pw-pill-ink:#1B1A18; --pw-done:#6FA389}}
+:root[data-theme="dark"] .ptw{
+  --pw-bg:#1B1A18; --pw-card:#252320; --pw-ink:#F0EBE4; --pw-ink2:#D2CBC1; --pw-muted:#A69E93; --pw-line:#3A3631;
+  --pw-prayer:#9FB0BA; --pw-fast:#7F93A1; --pw-sol:#6FA389; --pw-comm:#C0695C; --pw-serv:#B7AB9B; --pw-other:#E3C66E;
+  --pw-goal:#B7842F; --pw-goal-ink:#FFFFFF; --pw-pill:#F0EBE4; --pw-pill-ink:#1B1A18; --pw-done:#6FA389}
+.ptw h2,.ptw h3{font-family:"Newsreader",Georgia,serif;font-weight:400;letter-spacing:-.005em;text-transform:none}
+.ptw h2{font-size:30px;line-height:1.1}
+.ptw blockquote,.ptw .quote,.ptw q{font-family:"Newsreader",Georgia,serif;font-style:italic}
+.ptw .pw-goal{background:color-mix(in srgb,var(--pw-goal) 16%,var(--pw-card));color:var(--pw-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pw-goal) 30%,transparent)}
+.ptw .pw-goal .g{font:400 26px/1.2 "Newsreader",Georgia,serif;letter-spacing:-.005em}
+.ptw .pw-goal .i{color:var(--pw-ink2);font-family:"Newsreader",Georgia,serif;font-style:italic;font-size:17px;line-height:1.45}
+/* the whole page takes the paper or warm brown while Life is open */
+body:has(#v-life:not([hidden])){background:#F4F1EC}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body:has(#v-life:not([hidden])){background:#1B1A18}}
+:root[data-theme="dark"] body:has(#v-life:not([hidden])){background:#1B1A18}
+/* Life: the active tab turns ink instead of lime, like the mockup (quiet room) */
+body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#23211E;color:#F4F1EC}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#F0EBE4;color:#1B1A18}}
+:root[data-theme="dark"] body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#F0EBE4;color:#1B1A18}
