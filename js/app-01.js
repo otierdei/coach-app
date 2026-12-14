@@ -798,20 +798,9 @@ function weekPlan(monday){
   }
   // hard day after a late night becomes a flag
   days.forEach((d,i)=>{ const prev = i>0? days[i-1] : {bed:bedFor(addDays(d.date,-1))}; d.afterLate = prev.bed.late && prev.bed.bed >= 23*60+30; });
-  // goal guard fills a missing pulling dose on Oti's flex day (Tuesday evening), never before a match
-  let guard = null;
-  if(dateKey(addDays(monday,6)) >= COACH_FROM){
-    guard = goalGuard(days);
-    if(guard.pull<2) for(const f of profile.flex||[]){
-      const fd = byDow(f.dow), fk = dateKey(fd.date);
-      if(fd.session || fk < COACH_FROM || fk < coachToday() || (profile.overrides||{})[fk] || footballDay(fd.date) || footballDay(addDays(fd.date,1)) || isFast(fd.date)) continue;
-      const B = noPlyo(sessionDef("strengthB", w)), t = findSlot(fd.busy, toMin(f.pref), B.min, fd.wake.wake+45, fd.bed.bed-150);
-      if(t==null) continue;
-      fd.session = {def:B, start:t, end:t+B.min, moved:false};
-      CN(fd, "Strength B on your flex day", "Strength B an deinem Flex Tag", "Only 1 pulling session this week; the muscle up and 12 pull ups need 2.", "Diese Woche nur 1 Zugeinheit; Muscle up und 12 Klimmzüge brauchen 2.");
-      guard = goalGuard(days); break;
-    }
-  }
+  // goal guard: reports missing weekly doses (briefing and Today). It does not add sessions by itself:
+  // Oti declined an automatic Strength B on the Tuesday flex evening after ETS (14.12.2026).
+  const guard = dateKey(addDays(monday,6)) >= COACH_FROM ? goalGuard(days) : null;
   const res = {w, days, guard}; planCache.clear(); planCache.set(key,res); return res;
 }
 function dayFromPlan(date){ return weekPlan(mondayOf(date)).days.find(d=>dateKey(d.date)===dateKey(date)); }
