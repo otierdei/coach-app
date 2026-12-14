@@ -921,13 +921,13 @@ nav.tabs button{font-size:12px}
    Practicing the Way palette (paper in light, warm brown in dark) and a serif, see the end of this block. ===== */
 :root{--bg:#F4F4F1;--card:#FFFFFF;--card-2:#ECECE7;--card-3:#E2E2DD;--line:#E2E2DD;--ink:#141414;--ink-2:#3A3A37;--muted:#5E5E5A;
   --accent:#4F7000;--accent-ink:#4A6A00;--on-accent:#FFFFFF;--sage:#4F7000;
-  --hero:#C8F55A;--hero-ink:#111214;--hero-muted:#3A4A12;--hero-accent:#111214;--hero-line:rgba(17,18,20,.14);
+  --hero:#4F7000;--hero-ink:#FFFFFF;--hero-muted:rgba(255,255,255,.8);--hero-accent:#E3EFC4;--hero-line:rgba(255,255,255,.18);
   --strain:#4F7000;--steps:#4F7000;--sleep:#3A3A37;--protein:#4F7000;--lift:#4F7000;--run:#3A3A37;--sport:#4F7000;--focus:#4F7000;--meal:#5E5E5A;
   --rec-g:#4F7000;--rec-y:#8A6A00;--rec-r:#B23A2E;--g-ink:#3E5800;--y-ink:#6E5400;--r-ink:#8E2A20;
   --g-soft:rgba(79,112,0,.12);--y-soft:rgba(138,106,0,.13);--r-soft:rgba(178,58,46,.11);
   --s-deep:#141414;--s-rem:#6E9A00;--s-light:#D2D2CC;--s-awake:#B23A2E;--z5:#3E5800;
   --work:#4F7000;--work-on:#FFFFFF;--work-soft:rgba(79,112,0,.10);--work-ink:#3E5800;--track:rgba(20,20,20,.08);
-  --glass:rgba(255,255,255,.82);--glass-line:rgba(20,20,20,.08);--glass-on:#C8F55A;--glass-ink:#5E5E5A}
+  --glass:rgba(255,255,255,.82);--glass-line:rgba(20,20,20,.08);--glass-on:#4F7000;--glass-on-ink:#FFFFFF;--glass-ink:#5E5E5A}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#111214;--card:#1C1D20;--card-2:#2A2C30;--card-3:#34363A;--line:#2E3034;--ink:#F4F4F1;--ink-2:#D6D6D2;--muted:#A3A3A0;
   --accent:#C8F55A;--accent-ink:#D4F77A;--on-accent:#111214;--sage:#A9D64A;
   --hero:#C8F55A;--hero-ink:#111214;--hero-muted:#2B3A0A;--hero-accent:#111214;--hero-line:rgba(17,18,20,.16);
@@ -936,7 +936,7 @@ nav.tabs button{font-size:12px}
   --g-soft:rgba(200,245,90,.12);--y-soft:rgba(242,209,107,.13);--r-soft:rgba(255,138,122,.12);
   --s-deep:#C8F55A;--s-rem:#8FB43A;--s-light:#4A4C50;--s-awake:#FF8A7A;--z5:#C8F55A;
   --work:#C8F55A;--work-on:#111214;--work-soft:rgba(200,245,90,.10);--work-ink:#C8F55A;--track:rgba(244,244,241,.10);
-  --glass:rgba(28,29,32,.9);--glass-line:rgba(255,255,255,.08);--glass-on:#C8F55A;--glass-ink:#A3A3A0;--glass-shadow:0 8px 30px rgba(0,0,0,.4)}}
+  --glass:rgba(28,29,32,.9);--glass-line:rgba(255,255,255,.08);--glass-on:#C8F55A;--glass-on-ink:#111214;--glass-ink:#A3A3A0;--glass-shadow:0 8px 30px rgba(0,0,0,.4)}}
 :root[data-theme="dark"]{--bg:#111214;--card:#1C1D20;--card-2:#2A2C30;--card-3:#34363A;--line:#2E3034;--ink:#F4F4F1;--ink-2:#D6D6D2;--muted:#A3A3A0;
   --accent:#C8F55A;--accent-ink:#D4F77A;--on-accent:#111214;--sage:#A9D64A;
   --hero:#C8F55A;--hero-ink:#111214;--hero-muted:#2B3A0A;--hero-accent:#111214;--hero-line:rgba(17,18,20,.16);
@@ -945,9 +945,9 @@ nav.tabs button{font-size:12px}
   --g-soft:rgba(200,245,90,.12);--y-soft:rgba(242,209,107,.13);--r-soft:rgba(255,138,122,.12);
   --s-deep:#C8F55A;--s-rem:#8FB43A;--s-light:#4A4C50;--s-awake:#FF8A7A;--z5:#C8F55A;
   --work:#C8F55A;--work-on:#111214;--work-soft:rgba(200,245,90,.10);--work-ink:#C8F55A;--track:rgba(244,244,241,.10);
-  --glass:rgba(28,29,32,.9);--glass-line:rgba(255,255,255,.08);--glass-on:#C8F55A;--glass-ink:#A3A3A0;--glass-shadow:0 8px 30px rgba(0,0,0,.4)}
+  --glass:rgba(28,29,32,.9);--glass-line:rgba(255,255,255,.08);--glass-on:#C8F55A;--glass-on-ink:#111214;--glass-ink:#A3A3A0;--glass-shadow:0 8px 30px rgba(0,0,0,.4)}
 /* B: active tab is a lime pill with dark ink, in both modes */
-nav.tabs button[aria-selected=true],body.on-tasks nav.tabs button[aria-selected=true]{background:var(--glass-on);color:#111214}
+nav.tabs button[aria-selected=true],body.on-tasks nav.tabs button[aria-selected=true]{background:var(--glass-on);color:var(--glass-on-ink)}
 /* B: rounder, bolder cards and big display numbers like the mockups */
 .card{border-radius:24px}
 #v-today .calmdate{letter-spacing:-.02em}
@@ -979,9 +979,13 @@ body:has(#v-life:not([hidden])){background:#F4F1EC}
 body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#23211E;color:#F4F1EC}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#F0EBE4;color:#1B1A18}}
 :root[data-theme="dark"] body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#F0EBE4;color:#1B1A18}
-/* B: the morning briefing is THE lime card (hero tokens), dark ink on it; the night briefing a quiet dark card, no purple */
-#v-today .bhero{background:var(--hero);color:var(--hero-ink)}
-#v-today .bhero .bhbtn{background:#111214;color:#C8F55A}
-#v-today .bhero.bnight{background:#1C1D20;color:#F4F4F1;border:1px solid #2E3034}
-#v-today .bhero.bnight .bhbtn{background:#C8F55A;color:#111214}
-#v-today .bhero.bdone .bhbtn{background:var(--hero);color:var(--hero-ink)}
+/* B2 (Oti 14.12. abends): no big green blocks on Today. Briefing and training are calm cards; green only on the main
+   button and the small label. Light mode uses olive instead of lime everywhere (lime stays in dark only). */
+#v-today{--hero:var(--card);--hero-ink:var(--ink);--hero-muted:var(--muted);--hero-accent:var(--accent-ink);--hero-line:var(--line)}
+#v-today .bhero,#v-today .thero{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#v-today .bhero .bhk{color:var(--accent-ink);opacity:1}
+#v-today .bhero .bhbtn,#v-today .bhero.bdone .bhbtn,#v-today .bigbtn{background:var(--accent);color:var(--on-accent)}
+#v-today .bhero.bnight .bhk{color:var(--muted)}
+#v-today .bhero.bnight .bhbtn{background:var(--card-2);color:var(--ink)}
+#v-today .thero .banner{background:var(--card-2);color:var(--ink)}
+#v-today .tfold{background:var(--card-2);color:var(--ink)}
