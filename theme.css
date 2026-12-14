@@ -985,6 +985,7 @@ body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#
 #v-today .bhero,#v-today .thero{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 #v-today .bhero .bhk{color:var(--accent-ink);opacity:1}
 #v-today .bhero .bhbtn,#v-today .bhero.bdone .bhbtn,#v-today .bigbtn{background:var(--accent);color:var(--on-accent)}
+#v-today .bhero.bnight,#v-today .bhero.bdone{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 #v-today .bhero.bnight .bhk{color:var(--muted)}
 #v-today .bhero.bnight .bhbtn{background:var(--card-2);color:var(--ink)}
 #v-today .thero .banner{background:var(--card-2);color:var(--ink)}
