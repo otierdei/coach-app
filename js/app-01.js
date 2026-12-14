@@ -300,7 +300,7 @@ function afterFootball(def){ const d = structuredClone(def);
 // compact strength (Oti, 19.10.2026): when the normal session does not fit its day (Monday lessons now start 13:00),
 // one set less on every exercise with 3 or more sets and no core finisher, so it fits 11:10 to 12:00 before lunch
 function compactDef(def){ const d = structuredClone(def);
-  d.blocks = d.blocks.filter(b=>!/Hollow body|Hanging knee/.test(b.n)).map(b=>b.s>=3? {...b, s:b.s-1, d:b.d.replace(new RegExp("^"+b.s+" × "), (b.s-1)+" × ")} : b);
+  d.blocks = d.blocks.filter(b=>!/Hollow body|Hanging knee|Tuck L sit/.test(b.n)).map(b=>b.s>=3? {...b, s:b.s-1, d:b.d.replace(new RegExp("^"+b.s+" × "), (b.s-1)+" × ")} : b);
   d.name = def.name+" compact"; d.sub = (def.sub||"")+" · compact to fit the day"; d.min = 50; d.compact = true;
   d.lines = d.blocks.map(b=>`${b.n}${b.s>1?` (${b.s} sets)`:""}: ${b.d}`); d.total = d.blocks.reduce((n,b)=>n+b.s,0); return d; }
 function isFastDow(date){ return (profile.fastDays||[]).includes(date.getDay()); }
@@ -349,7 +349,8 @@ function footballWeekDef(w){
   d.lines = d.blocks.map(b=>`${b.n}${b.s>1?` (${b.s} sets)`:""}: ${b.d}`); d.total = d.blocks.reduce((n,b)=>n+b.s,0); return d; }
 function sessionDef(key, w){
   if(key==="strengthAB") return comboDef(w);
-  const P = paces(), wb = clamp(w,1,12), dl = DELOAD(wb), cyc = (wb-1)%4, phase = wb<=3?0:wb<=7?1:2;
+  if(w >= B2_W0 && /^(intervals|easy|long)$/.test(key)) return block2Run(key, w - B2_W0 + 1);
+  const P = paces(), wb = w >= B2_W0 ? B2_WB[(w - B2_W0) % 12] : clamp(w,1,12), dl = DELOAD(wb), cyc = (wb-1)%4, phase = wb<=3?0:wb<=7?1:2;
   const E = `${pace(P.E2)} to ${pace(P.E1)}, HR under 150`;
   let d;
   // Run sessions spell out exactly how to run them: time per rep, recovery, effort, pacing check, fallback (Oti, 28.10.2026)
@@ -451,10 +452,65 @@ function sessionDef(key, w){
           alt:[{n:"Dead hang", d:"30 s, full grip, shoulders active, no swinging"}]}]};
     }
   }
+  if(w >= B2_W0) block2Strength(d, key, w - B2_W0 + 1, dl);
   // plyometrics (Oti, 14.12.2026): from week 13 at the start of strength work. Appended as the LAST block (tick keys of
   // earlier blocks stay valid) and named "Plyos" so match day rules can drop it; the name tells Oti to do it first.
   if(w>=13 && !dl && key==="strengthA"){ const bj = d.blocks.find(b=>/^Broad jumps/.test(b.n)); if(bj) bj.d += ". Then 2 × 20 pogo hops: stiff ankles, quick ground contact, about 85 contacts in all"; }
-  if(w>=13 && !dl && key==="strengthB") d.blocks.push(PLYO_B());
+  if(w>=13 && !dl && key==="strengthB"){ if(w >= B2_W0) d.blocks.unshift(PLYO_B()); else d.blocks.push(PLYO_B()); }
+  d.sessionKey = key; if(dl) d.deload = true;
+  return finishDef(d);
+}
+/* ================= block 2 (Oti, 14.12.2026): 04.01. to 28.03.2027 =================
+   Football and muscle up lead, 10k sub 45 by the end of March is second: one quality run a week (Wednesday) is the
+   minimum dose, Saturday is football conditioning, Sunday an easy long run of at most 60 min or the match.
+   Deload weeks 4 and 8; pull up max and muscle up attempt in weeks 6 and 12; 10k test Wednesday of week 12 (24.03.). */
+const B2_W0 = 15;                                         // week index of Monday 04.01.2027 (block 1 started 28.09.2026)
+const B2_WB = [9,10,11,8,12,9,10,8,11,12,11,12];          // load pattern borrowed from block 1 (phase 2, deload on 8)
+const B2_DL = b => b===4 || b===8;
+function block2Strength(d, key, b, dl){
+  const test = b===6 || b===12;
+  if(key==="strengthA"){
+    const hb = d.blocks.findIndex(x=>/^Hollow body/.test(x.n));
+    if(hb>=0) d.blocks[hb] = {n:"Tuck L sit", d:`${[10,12,15][Math.min(2,Math.floor((b-1)/4))]} s on the parallel bars or two chairs, knees to chest, shoulders down`, s:3,
+      alt:[{n:"Tuck L sit on the floor", d:"10 to 15 s, hands next to the hips, push the floor away, feet just off the ground"}]};
+    const pu = d.blocks.findIndex(x=>/^Pull ups/.test(x.n));
+    const mu = {n:"Muscle up transitions", d: dl ? "3 slow negatives from the top of the bar, 3 s each" : "4 band assisted transitions: false grip, explosive pull to the chest, lean over the bar, press out. 90 s rest", s: dl?2:3,
+      alt:[{n:"Low bar transitions", d:"5 transitions on a bar at chest height, feet on the ground helping"}]};
+    if(pu>=0) d.blocks.splice(pu+1, 0, mu);
+    if(test) d.blocks.unshift({n:"Test: max pull ups + muscle up", d:"After the warm up: one set of strict pull ups to failure, log the number in Progress. Rest 5 min, then 3 muscle up attempts on the bar (band allowed for the third). Log a clean one as muscle up 1.", s:1});
+    d.name = test ? "Strength A · test" : "Strength A"; d.sub = "Muscle up + legs";
+  } else if(key==="strengthB"){
+    const di = d.blocks.findIndex(x=>/^Dips/.test(x.n));
+    if(di>=0) d.blocks.splice(di+1, 0, {n:"Straight bar dips", d: dl ? "2 × 5, slow" : `${[5,6,8][Math.min(2,Math.floor((b-1)/4))]} reps on the pull up bar or the low bar at the park: lean over, elbows back, press to straight arms (the top of a muscle up)`, s: dl?2:3,
+      alt:[{n:"Bench dips with lean", d:"8 to 10 reps, chest forward over the hands, slow lowering"}]});
+    d.sub = "Push + muscle up top";
+  }
+}
+function block2Run(key, b){
+  const P = paces(), dl = B2_DL(b), E = `${pace(P.E2)} to ${pace(P.E1)}, HR under 150`;
+  const WU = `15 min easy (${pace(P.E2)} to ${pace(P.E1)}, HR under 150), then 4 strides: 20 s each, smoothly speed up to about 5k pace, then 40 s easy jog or walk back`;
+  const CD = "10 min easy jog, then walk 2 min";
+  let d;
+  if(key==="intervals"){
+    // [type, reps, metres, recovery]; T = threshold (your 10k goal effort), I = intervals, R = relaxed deload reps
+    const plan = [["T",3,1600,"2 min"],["I",6,800,"2 min"],["T",3,2000,"2 min"],["R",6,400,"2:30 min"],["T",4,2000,"2 min"],["I",5,1000,"2:30 min"],
+                  ["T",3,3000,"3 min"],["R",6,400,"2:30 min"],["I",4,1200,"3 min"],["T",2,4000,"3 min"],["I",5,1000,"2 min"],["TEST"]][b-1];
+    if(plan[0]==="TEST"){ const p5 = secs(latest("t5k"))/5;
+      d = {name:"10k test", hard:true, keySession:true, min:75, type:"run", blocks:[{n:"Warm up", d:WU, s:1},
+        {n:"10k time trial", d:`Run 10 km all out. Start at ${pace(p5*1.045)} and hold it evenly; after 7 km speed up if you still can, last 500 m everything. Goal: under 45:00. Log the time in Progress.`, s:1},{n:"Cool down", d:CD, s:1}]}; }
+    else { const [z, reps, m, rec] = plan, ps = z==="T" ? P.T : z==="R" ? P.R : P.I, rep = mmss(ps*m/1000);
+      d = {name: z==="T" ? "Threshold run" : "Intervals", hard:true, keySession:true, min: z==="T" ? 60 : 60, type:"run", blocks:[{n:"Warm up", d:WU, s:1},
+        {n:`${reps} × ${m>=1000? (m/1000)+" km" : m+" m"}`, d:`Each rep: ${m} m in ${rep} min (${pace(ps)}). After each rep ${rec} slow jog. ${z==="T" ? "Comfortably hard, about 7 of 10: this is the pace that carries a 10k. Even, never racing the first rep." : z==="R" ? "Deload week: fast and relaxed, never strained." : "Hard but controlled, about 8 of 10."} If you cannot hold the pace, run the rest 8 s per km slower and tick them as reduced.`, s:reps},
+        {n:"Cool down", d:CD, s:1}]}; }
+  } else if(key==="easy"){
+    const series = dl ? 1 : b<=3 ? 2 : 3;
+    d = {name:"Football conditioning", hard:false, min:50, type:"run", blocks:[{n:"10 min easy jog", d:E, s:1},
+      {n:"Repeated sprints", d:`${series} series of 6 × 15 s with one quick turn halfway, 20 s walk between the sprints, 3 min easy walk between the series. About 90 %, every sprint as fast as the first; stop a series when you clearly slow down.`, s:series},
+      {n:"Ball wall", d:"10 min at a wall, garage or rebounder: 50 one touch passes per foot, then 50 first touches with your head up and a pass back. Inside and outside, both feet.", s:1}]};
+  } else {
+    const m = [45,50,55,40,55,50,60,40,60,55,50,40][b-1];
+    d = {name:"Long run", hard:false, min:m+10, type:"run", blocks:[{n:`${m} min easy`, d:E, s:1}]};
+  }
   d.sessionKey = key; if(dl) d.deload = true;
   return finishDef(d);
 }
@@ -751,7 +807,7 @@ function weekPlan(monday){
   // strength session of the week: Wednesday if it fits there, else Friday, else the flex day. Separate A and B drop out.
   // Tests (5k, 10k) stay. Days with a logged change stay as they are. If no day has a slot, the old order stays.
   { const wed = byDow(3), sunPrev = addDays(monday,-1), ov = profile.overrides||{};
-    if(dateKey(monday) >= FOOTBALL_RULES_FROM && footballDay(sunPrev) && wed.session && !ov[dateKey(wed.date)]
+    if(dateKey(monday) >= FOOTBALL_RULES_FROM && weekIndex(monday) < B2_W0 && footballDay(sunPrev) && wed.session && !ov[dateKey(wed.date)]
        && wed.session.def.keySession && /^(Intervals|Hill repeats)$/.test(wed.session.def.name)){
       const c = footballWeekDef(w), fri = byDow(5);
       const cands = [[wed, wed.session.start], [fri, fri.session ? fri.session.start : toMin("14:00")], ...profile.flex.map(f=>[byDow(f.dow), toMin(f.pref)])];
