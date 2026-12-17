@@ -466,10 +466,11 @@ function renderToday(){
   // done for today: the check in leaves the page and comes back tomorrow (Oti 04.11.2026)
   if(lg.feel){} else html = html.replace(`<div data-tk-slot></div>`, `<details class="tmore tcin" id="tCin"><summary><span>${L("Morning check in","Morgen Check in")}</span><span class="small muted">${L("20 seconds","20 Sekunden")} ›</span></summary><div class="tmorein">${ciHtml.replace(' data-fold="morning"', "")}</div></details><div data-tk-slot></div>`);
 
-  more += rhythmCardHtml();
+  // Rhythm sits on the main page again (17.12.2026): inside "More today" it was folded away and the ticks stopped mid October
+  html += rhythmCardHtml();
   more += tomorrowCardHtml();
   const moreOpen = foldGet("today-more-open");
-  html += `<details class="tmore" id="tMore" ${moreOpen?"open":""}><summary><span>${L("More today","Mehr heute")}</span><span class="small muted">${L("movement, rhythm, tomorrow","Bewegung, Rhythmus, Morgen")}</span></summary><div class="tmorein">${more}</div></details>`;
+  html += `<details class="tmore" id="tMore" ${moreOpen?"open":""}><summary><span>${L("More today","Mehr heute")}</span><span class="small muted">${L("movement, tomorrow","Bewegung, Morgen")}</span></summary><div class="tmorein">${more}</div></details>`;
   $("#v-today").innerHTML = html;
   { const st = $("#calmSt"); if(st){ st.textContent = coachLine; st.dataset.lv = R.ill ? "r" : R.score==null ? "" : (R.level||""); } }
   { const t = $("#tMore"); if(t) t.addEventListener("toggle", ()=>foldSet("today-more-open", t.open)); }
