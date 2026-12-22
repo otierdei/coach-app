@@ -166,7 +166,7 @@ const nextStage = t => (t.stages||[]).find(s=>!s.done);
 function dueInfo(t){
   if(!t.due) return null; const d = Math.round((fromKey(t.due) - fromKey(todayK()))/864e5);
   const txt = d<0 ? L(`${-d} d overdue`,`${-d} T überfällig`) : d===0 ? L("today","heute") : d===1 ? L("tomorrow","morgen") : fmtDate(t.due);
-  return {d, txt, cls: d<0 ? "r" : d<=1 ? "y" : ""};
+  return {d, txt, cls: d<0 ? "r od" : d<=1 ? "y" : ""};
 }
 function median(a){ if(!a.length) return null; const b=[...a].sort((x,y)=>x-y), m=Math.floor(b.length/2); return b.length%2? b[m] : (b[m-1]+b[m])/2; }
 function learnedEst(tplId, name, fallback){ const a = tasksDoc.learned?.[tplId]?.[name]||[]; return a.length>=3 ? Math.round(median(a)) : fallback; }
@@ -294,10 +294,9 @@ function impulseCard(){
 function tasksHeader(){
   const inbox = tasksDoc.tasks.filter(t=>t.review && !t.done).length;
   const seg = (id, en, de, n) => `<button type="button" data-tk-seg="${id}" aria-pressed="${taskSeg===id}">${L(en,de)}${n?` <span class="tk-n">${n}</span>`:""}</button>`;
-  return `<div class="spread" style="padding:4px 2px 0"><div><div class="eyebrow">${L("Tasks","Aufgaben")}</div><h2>${L("One list for everything","Eine Liste für alles")}</h2></div></div>
-  ${impulseCard()}
+  return `<div class="spread" style="padding:4px 2px 0"><h2>${L("Tasks","Aufgaben")}</h2></div>
   ${timerBanner()}
-  <div class="tk-add card" style="padding:12px"><div class="row" style="flex-wrap:nowrap"><input id="tkQuick" placeholder="${L("New task, Enter to add","Neue Aufgabe, Enter zum Speichern")}" style="flex:1;min-width:0" aria-label="${L("New task","Neue Aufgabe")}"><select id="tkQuickArea" aria-label="${L("Area","Bereich")}" style="flex:0 0 38%;width:38%;min-width:0">${areaOptions(null,null,true)}</select><button type="button" class="primary" id="tkQuickAdd" aria-label="${L("Add","Hinzufügen")}">+</button></div></div>
+  <div class="tk-add card" style="padding:12px"><div class="row" style="flex-wrap:nowrap"><input id="tkQuick" placeholder="${L("New task","Neue Aufgabe")}" style="flex:1;min-width:0" aria-label="${L("New task","Neue Aufgabe")}"><select id="tkQuickArea" aria-label="${L("Area","Bereich")}" style="flex:0 0 38%;width:38%;min-width:0">${areaOptions(null,null,true)}</select><button type="button" class="primary" id="tkQuickAdd" aria-label="${L("Add","Hinzufügen")}">+</button></div></div>
   <div id="tkMsg" class="banner y" hidden></div>
   ${inbox && taskSeg!=="inbox"?`<button type="button" class="tk-inbox" data-tk-seg="inbox"><span>${L(`${inbox} collected items to sort`,`${inbox} gesammelte Punkte zu sortieren`)}</span><span>›</span></button>`:""}
   <div class="seg" role="group" aria-label="${L("View","Ansicht")}" style="justify-self:start">${seg("today","Today","Heute",todayTasks().length?`${todayTasks().length}/3`:"")}${seg("areas","Areas","Bereiche")}${seg("done","Done this week","Erledigt")}</div>`;
@@ -336,7 +335,7 @@ function viewToday(){
   const soon = open.filter(t=>t.due && t.due>=k && t.due<=dateKey(addDays(new Date(),7)) && t.today!==k).sort(byRank);
   const doneToday = tasksDoc.tasks.filter(t=>t.done && t.doneAt===k);
   let h = `<div class="card"><div class="spread"><h3>${L("Today","Heute")}</h3><span class="small muted">${pinned.length}/3</span></div>`;
-  h += pinned.length ? `<div class="list">${pinned.map(t=>taskRow(t,{showArea:true,pin:true})).join("")}</div>` : `<p class="small muted">${L("Pick up to 3 tasks with ☆. Three that get done beat ten that wait.","Wähle bis zu 3 Aufgaben mit ☆. Drei, die fertig werden, schlagen zehn, die warten.")}</p>`;
+  h += pinned.length ? `<div class="list">${pinned.map(t=>taskRow(t,{showArea:true,pin:true})).join("")}</div>` : `<p class="small muted">${L("Pick up to 3 with ☆.","Wähle bis zu 3 mit ☆.")}</p>`;
   if(doneToday.length) h += `<p class="small" style="color:var(--g-ink)">✓ ${doneToday.length} ${L("done today","heute erledigt")}: ${doneToday.map(t=>esc(t.title)).join(", ")}</p>`;
   h += `</div>`;
   // 23.10.2026: long lists start closed, the count stays visible
@@ -390,8 +389,9 @@ function viewInbox(){
 function renderTasks(){
   const el = $("#v-tasks"); if(!el) return;
   if(taskSeg==="inbox" && !tasksDoc.tasks.some(t=>t.review && !t.done)) taskSeg = "today";
-  el.innerHTML = `<div data-notr style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px">${tasksHeader()}${taskSeg==="areas"?viewAreas():taskSeg==="done"?viewDone():taskSeg==="inbox"?viewInbox():viewToday()}</div>`;
+  el.innerHTML = `<div data-notr style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px">${tasksHeader()}${taskSeg==="areas"?viewAreas():taskSeg==="done"?viewDone():taskSeg==="inbox"?viewInbox():viewToday()}${impulseCard()}</div>`;
   bindTasks(el); tickClock();
+  { const q = $("#tkQuick"), c = q?.closest(".tk-add"), f = () => c.classList.toggle("on", !!q.value.trim()); if(q){ q.addEventListener("input", f); f(); } }   // the area shows once he types
 }
 function todayTasksCard(){
   const pinned = todayTasks(), banner = timerBanner();

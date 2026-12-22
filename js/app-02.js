@@ -443,7 +443,7 @@ function renderToday(){
   else if(isFast(now)) th += `<p class="small muted">Fast day. No run planned: nothing refills your tank until dinner. Walk 30 to 45 min, keep coffee before ${esc(profile.coffeeCutoff)}.</p>`;
   else th += `<p class="small muted">${now.getDay()===6?"Your day off. Walk, family, no training guilt.":"Recovery is where the adaptation happens. A 20 to 30 min walk is plenty."}</p>`;
   const ov = (profile.overrides||{})[k];
-  th += `<details class="chg"><summary class="small">Change today's training</summary>
+  th += `<details class="chg"><summary class="small">${L("Change today's training","Training heute ändern")}</summary>
     <div class="grid2" style="margin-top:10px"><label class="f" for="ovKey">Training<select id="ovKey">${[["","As planned"],["rest","Rest"],["easyRun","Easy run"],["long","Long run"],["intervals","Intervals"],["strengthA","Strength A"],["strengthB","Strength B"],["strengthAB","Strength A+B"]].map(([v,t])=>`<option value="${v}" ${(ov?.key||"")===v?"selected":""}>${t}</option>`).join("")}</select></label>
     <label class="f" for="ovStart">Start<input id="ovStart" type="time" value="${ov?.start || (s? fmt(s.start) : "17:00")}"></label>
     <label class="f" for="ovMin">Minutes (easy run)<input id="ovMin" type="number" min="15" max="120" step="5" value="${ov?.min||30}"></label></div>
@@ -462,7 +462,7 @@ function renderToday(){
   $("#v-train").hidden = !trainOpen; document.body.classList.toggle("training", trainOpen); { const w = $(".wrap"); if(w) w.inert = trainOpen; }
 
   // ---- morning: check in, journal, protein in one place ----
-  const ciHtml = `<div class="card" data-fold="morning" data-ftitle="${L("Morning check in","Morgen Check in")}" data-fsum="${lg.feel?L("checked in ✓","eingecheckt ✓"):L("open · 20 seconds","offen · 20 Sekunden")}"><div class="spread"><h3>Morning</h3><span class="small muted">${lg.feel?"checked in ✓":"20 seconds"}</span></div>
+  const ciHtml = `<div class="card" data-fold="morning" data-ftitle="${L("Morning check in","Morgencheck")}" data-fsum="${lg.feel?L("checked in ✓","eingecheckt ✓"):L("open · 20 seconds","offen · 20 Sekunden")}"><div class="spread"><h3>Morning</h3><span class="small muted">${lg.feel?"checked in ✓":"20 seconds"}</span></div>
     <p class="small muted">${hk.sleepMin? "Sleep came in automatically. Add how you feel." : "No synced sleep for last night yet. Log it so recovery isn't blind."}</p>
     <div class="grid2"><label class="f" for="ciSleep">Hours slept<input id="ciSleep" type="number" inputmode="decimal" step="0.25" min="0" max="14" value="${lg.sleepH??""}" placeholder="${hk.sleepMin?(hk.sleepMin/60).toFixed(1):"7.5"}"></label>
     <label class="f" for="ciFeel">How you feel<select id="ciFeel"><option value="">Pick</option>${["1 · wrecked","2 · flat","3 · normal","4 · good","5 · great"].map((t,i)=>`<option value="${i+1}" ${lg.feel==i+1?"selected":""}>${t}</option>`).join("")}</select></label></div>
@@ -470,7 +470,7 @@ function renderToday(){
     <div class="row" style="gap:8px">${JOURNAL.map(x=>`<button type="button" class="ghost jbtn ${logData.days[yk]?.j?.[x.k]?"on":""}" data-j="${x.k}" aria-pressed="${!!logData.days[yk]?.j?.[x.k]}" style="padding:7px 12px;font-size:13px">${esc(x.t)}</button>`).join("")}</div>
     <button id="btnCheckin" class="primary">Save check in</button></div>`;
   // done for today: the check in leaves the page and comes back tomorrow (Oti 04.11.2026)
-  if(lg.feel){} else html = html.replace(`<div data-tk-slot></div>`, `<details class="tmore tcin" id="tCin"><summary><span>${L("Morning check in","Morgen Check in")}</span><span class="small muted">${L("20 seconds","20 Sekunden")} ›</span></summary><div class="tmorein">${ciHtml.replace(' data-fold="morning"', "")}</div></details><div data-tk-slot></div>`);
+  if(lg.feel){} else html = html.replace(`<div data-tk-slot></div>`, `<details class="tmore tcin" id="tCin"><summary><span>${L("Morning check in","Morgencheck")}</span><span class="small muted">${L("20 seconds","20 Sekunden")} ›</span></summary><div class="tmorein">${ciHtml.replace(' data-fold="morning"', "")}</div></details><div data-tk-slot></div>`);
 
   // Rhythm sits on the main page again (17.12.2026): inside "More today" it was folded away and the ticks stopped mid October
   html += rhythmCardHtml();

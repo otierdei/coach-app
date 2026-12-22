@@ -1172,3 +1172,19 @@ main .view :is(.lrow,.wrow,.pcard,.song) :is(.t,.top b){font-size:17px;font-weig
 @media (max-width:359px){#v-train .block .bh{flex-wrap:wrap}#v-train .block .bh>:first-child{flex-basis:100%}}
 #v-week .wkday>summary :is(.t,b,strong,span){white-space:normal!important}
 #v-life details.lmore>summary{padding:14px 0}
+
+/* ===== Fitness, Week and Tasks as a glance (Oti 22.12.2026, js/app-18.js): little text first, details after a tap ===== */
+.glhd{display:flex;align-items:center;gap:12px;min-height:48px}.glhd h2{flex:1;min-width:0;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto}.glhd .rbtn{flex:none;width:44px;height:44px;font-size:24px}
+.gllist{background:var(--card);border-radius:24px;overflow:hidden}.gllist button{width:100%;border-radius:0;background:transparent}.gllist button+button{border-top:1px solid var(--line)}.gllist b{margin-left:auto;font-weight:500;color:var(--muted)}.gllist b+em{margin-left:0}
+#v-sleep .tvhero h2{font-size:30px!important}
+@media (min-width:900px){ :is(#v-progress,#v-sleep) > :is(.glhd,.glx){grid-column:1/-1} :is(#v-progress,#v-sleep) .gllist{max-width:640px} }
+#v-week .wkhb .rbtn{width:42px;height:42px}#v-week .card.wkagenda{padding:4px 16px!important}#v-week .wkagenda>.wkday:first-child{border-top:0}
+@media (max-width:899px){#v-week .wkhb{align-self:flex-start}#v-week h2{font-size:30px!important}}
+#v-tasks .tk-add:not(.on) #tkQuickArea{display:none}
+#v-tasks .list :is(.tk-m,.tk-b){display:none}#v-tasks .tk-t{font-size:17px}
+#v-tasks .tk-row .chip{background:transparent!important;border:0;color:var(--reha);padding:0!important;font-size:15px!important}
+.tvtiles.glx{display:grid}
+.glone .sech h3{display:none!important}.glone .sech > span{text-align:left!important}
+#v-tasks .tk-row .chip{color:var(--muted)}#v-tasks .tk-row .chip.od{color:var(--reha)}
+#v-progress .kv:has(> div:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}#v-progress .kv:has(> div:nth-child(3):last-child) > div{padding:0 0 0 14px;border-left:1px solid var(--line)}#v-progress .kv:has(> div:nth-child(3):last-child) > div:first-child{padding-left:0;border-left:0}
+@media (max-width:899px){#v-week .spread:has(> .wkhb){flex-wrap:wrap!important;gap:12px}#v-week .spread:has(> .wkhb) > div:first-child{flex:1 0 100%}#v-week .wkhb{width:100%;justify-content:flex-end}#v-week .wkhb #wkMic{order:3}#v-week .wkhb #wkAdd{order:4}#v-week .wkhb #wkPrev{order:1}#v-week .wkhb #wkNext{order:2;margin-right:auto}}

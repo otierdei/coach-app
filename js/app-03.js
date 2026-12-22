@@ -104,7 +104,7 @@ function nightFeedback(k){
     else if(r < 0.85) out.push(`HRV below your normal (${Math.round(v.hrv)} vs ${Math.round(B.hrv)}): your body is still carrying load.`); }
   if(v.rhr && B.rhr && v.rhr - B.rhr >= 4) out.push(`Resting pulse ${Math.round(v.rhr - B.rhr)} above normal, often a late meal, alcohol, stress or a hard session the day before.`);
   const bad = JOURNAL.filter(x=>j[x.k] && x.k!=="windDown" && x.k!=="nap").map(x=>x.t.toLowerCase());
-  if(bad.length) out.push(`The evening before you logged: ${bad.join(", ")}. Check whether that pattern shows up on your bad nights.`);
+  if(bad.length) out.push(L(`The evening before you logged: ${bad.join(", ")}. Check whether that pattern shows up on your bad nights.`, `Am Abend davor eingetragen: ${JOURNAL.filter(x=>j[x.k] && x.k!=="windDown" && x.k!=="nap").map(x=>tr(x.t)).join(", ")}. Achte darauf, ob das vor deinen schlechten Nächten öfter vorkommt.`));
   else if(j.windDown) out.push(`You did your wind down routine the evening before. Keep it.`);
   return out.slice(0,5);
 }
@@ -132,7 +132,7 @@ function renderProgress(){
   let pl=0, dn=0; for(let i=0;i<4;i++){ const c = weekCounts(addDays(mondayOf(now),-7*i)); pl+=c.planned; dn+=c.done; }
   const C = consistency(14);
   const cards = [
-    ...METRICS.map(m=>[metricPct(m), m.lower?"var(--load)":"var(--rec-g)", esc(String(latest(m.k))), m.n, `target ${esc(String(profile.targets[m.k]))}${m.k==="t10k"?" · end of March":""}${m.k==="pistol"&&Number(latest("pistol"))===0?" · test in week 1":""}`]),
+    ...METRICS.map(m=>[metricPct(m), m.lower?"var(--load)":"var(--rec-g)", esc(String(latest(m.k))), m.n, `target ${esc(String(profile.targets[m.k]))}${m.k==="t10k"&&!(typeof rehaOn==="function"&&rehaOn())?" · end of March":""}${m.k==="pistol"&&Number(latest("pistol"))===0?" · test in week 1":""}`]),
     [clamp((secs(profile.baselines.t5k)-secs(latest("t5k")))/(secs(profile.baselines.t5k)-secs(profile.dream.t5k)),0,1), "var(--week)", mmss(secs(latest("t5k"))), "Road to sub 20", "summer 2027 race"],
     [pl?dn/pl:0, "var(--week)", `${dn}/${pl}`, "Sessions", "last 4 weeks"],
     [C.n?C.ok/C.n:0, "var(--sleep)", C.n?`${C.ok}/${C.n}`:"–", "Sleep anchor", "last 14 nights"],
@@ -183,7 +183,7 @@ function renderSetup(){
     <p class="small">${esc(driveState.msg||"")}</p>
     <p class="small muted">Your free Shortcuts automation writes a small event with your sleep, resting HR and HRV into the Google calendar "Oti Health" the first time you open WhatsApp each morning. This page and the morning briefing read it.</p>
     <button id="btnDrive">Sync now</button>
-    <div class="small muted">${hd.length?`${hd.length} days stored (${hd[0]} to ${hd[hd.length-1]}). Sources: ${esc((health.sources||[]).join(", "))}`:"No data stored yet."}</div></div>
+    <div class="small muted">${hd.length?`${hd.length} ${L("days stored","Tage gespeichert")} (${hd[0]} ${L("to","bis")} ${hd[hd.length-1]}). ${L("Sources","Quellen")}: ${esc((health.sources||[]).join(", "))}`:"No data stored yet."}</div></div>
   <div class="card"><h3>Manual import</h3><p class="small muted">Fallback: Apple Health export.zip or Zepp CSV files.</p>
     <input type="file" id="fileIn" multiple accept=".zip,.xml,.csv,.json,.txt,application/zip,text/xml,text/csv,application/json"><div id="impStatus" class="small muted"></div></div>
   <div class="card"><div class="spread"><h3>Calendar</h3><span class="chip ${calState.status==="ok"?"g":calState.status==="err"?"y":""}"><span class="dot"></span>${esc(calState.status==="ok"?"Live":calState.status==="err"?"Problem":calState.status==="loading"?"Loading":"Off")}</span></div>

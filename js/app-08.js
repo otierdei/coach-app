@@ -89,7 +89,7 @@ function renderTaskSheet(t, isNew){
 /* ================= shell ================= */
 function render(){
   try{
-    if(tab==="today"){ renderToday(); injectTodayTasks(); } else if(tab==="tasks") renderTasks(); else if(tab==="week") renderWeek(); else if(tab==="sleep"){ renderSleep(); fitSeg(); } else if(tab==="progress"){ renderProgress(); fitSeg(); } else if(tab==="life") renderLife(); else if(!$("#v-setup").innerHTML) renderSetup();
+    if(tab==="today"){ renderToday(); injectTodayTasks(); } else if(tab==="tasks") renderTasks(); else if(tab==="week") renderWeek(); else if(tab==="sleep"){ renderSleep(); } else if(tab==="progress"){ renderProgress(); } else if(tab==="life") renderLife(); else if(!$("#v-setup").innerHTML) renderSetup();
     if(tab!=="today") closeTraining(true);
   }catch(e){ console.error(e); }
   if(calState.status==="ok") setSync("g","Live"); else if(calState.status==="err") setSync("y","Template only"); else if(calState.status==="loading") setSync("","Syncing"); else setSync("","Offline");
@@ -105,17 +105,8 @@ function injectTodayTasks(){
 window.addEventListener("coach:merged", e=>{ const {name, data} = e.detail||{};
   if(name==="log") logData = normProtein({days:{}, ...data}); else if(name==="health") health = {days:{}, workouts:[], sources:[], driveSeen:{}, ...data}; else if(name==="tasks") tasksDoc = mergeTasks(data); else return;
   try{ bumpLog(); }catch(err){} planCache.clear(); render(); });
-// Fitness (23.10.2026): one tab in the bar for Progress and Sleep, switched with sub tabs at the top
+// Fitness (23.10.2026): one tab in the bar for Progress and Sleep, home and details in app-18.js
 let fitSub = "progress";
-// the sub tabs survive direct re-renders (e.g. after changing a workout type in its sheet)
-{ const rp = renderProgress, rs = renderSleep; renderProgress = function(){ rp(); if(tab==="progress") fitSeg(); }; renderSleep = function(){ rs(); if(tab==="sleep") fitSeg(); }; }
-function fitSeg(){
-  const v = $("#v-"+tab); if(!v || v.querySelector(":scope > .fseg")) return;
-  const d = document.createElement("div"); d.className = "fseg"; d.setAttribute("role","group"); d.setAttribute("aria-label", L("Fitness area","Fitness Bereich"));
-  d.innerHTML = [["progress",L("Progress","Fortschritt")],["sleep",L("Sleep","Schlaf")]].map(([k,t])=>`<button type="button" data-fit="${k}" aria-pressed="${tab===k}">${t}</button>`).join("");
-  const head = v.firstElementChild; if(head && !head.classList.contains("card")) head.after(d); else v.prepend(d);
-  d.querySelectorAll("[data-fit]").forEach(b=>b.onclick = ()=>switchTab(b.dataset.fit));
-}
 function switchTab(t){
   if(t==="fitness") t = fitSub;
   if(t==="today" && trainOpen) closeTraining(true);

@@ -56,7 +56,7 @@ function todayFold(){
   v.classList.add("fhost"); foldTag(v); foldAllEls(v).forEach(foldApply); foldTrain(v); foldBar(v);
 }
 // the other pages: cards get a key from their title
-const FOLD_VIEWS = {"v-progress":":scope > .card", "v-sleep":":scope > .card", "v-tasks":":scope > div > .card, :scope > div > details.card", "v-life":".ptw > .pw-card, .ptw > details.lmore", "v-week":":scope > details[data-fold]"};
+const FOLD_VIEWS = {"v-life":".ptw > .pw-card, .ptw > details.lmore"};
 const foldSlug = t => t.toLowerCase().replace(/[^a-z0-9äöüß]+/g,"-").replace(/^-|-$/g,"").slice(0,30);
 let foldBusy = false;
 function foldView(v){
