@@ -115,10 +115,13 @@ const MB_EX = {
 const MOB_ROUTINE = "10 cat cow, 3 world's greatest stretch per side, 60 s deep squat hold, 5 hip 90/90 switches per side, 10 shoulder circles with a towel";
 function microBreak(d){
   if(![1,3,4,5].includes(d.date.getDay())) return null;
+  // rehab: no legs, no bar, no deep squat hold
+  const rh = typeof rehaPhase==="function" ? rehaPhase(d.date) : 0;
   const restDay = (profile.overrides||{})[dateKey(d.date)]?.key==="rest";
   const dw = d.busy.filter(b=>/deep ?work/i.test(b.t)).sort((a,b)=>(b.e-b.s)-(a.e-a.s))[0];
   if(!dw || dw.e - dw.s < 60) return null;
   const mid = Math.round((dw.s + (dw.e-dw.s)/2)/5)*5;
+  if(rh && rh<4) return {s:mid-5, e:mid+5, g:"push", reha:true, name:L("Knee push ups","Liegestütze auf den Knien"), reps:"2 × 12", why:L("The ankle stays free.","Das Sprunggelenk bleibt frei.")};
   const today = loadsOf(d.session?.def), prev = loadsOf(dayFromPlan(addDays(d.date,-1))?.session?.def), next = loadsOf(dayFromPlan(addDays(d.date,1))?.session?.def);
   const score = g => (today[g]||0)*1.2 + (prev[g]||0)*0.8 + (next[g]||0)*0.5;
   // tie break: the group used least in the last movement breaks
@@ -161,6 +164,7 @@ function expectedLoad(def){
   if(!def) return 0;
   if(def.type==="sport") return 260;
   if(def.type==="strength") return def.total*3.5;
+  if(def.type==="reha") return def.min*(/u$/.test(def.sessionKey) ? 1.2 : /r$/.test(def.sessionKey) ? 2 : .5);
   if(def.sessionKey==="intervals") return def.name==="Intervals" ? 150 : def.name.includes("10k") ? 230 : 170;
   const easyMin = def.blocks.filter(b=>/min easy/.test(b.n)).reduce((n,b)=>n+parseInt(b.n),0), tempo = def.blocks.filter(b=>/tempo/.test(b.n)).reduce((n,b)=>n+parseInt(b.n),0);
   const sprints = def.blocks.some(b=>/sprint/.test(b.n)) ? 12 : 0;
@@ -324,7 +328,7 @@ function renderToday(){
   const now = new Date(), k = dateKey(now), d = dayFromPlan(now), R = recovery(now), w = weekIndex(now), lg = logData.days[k]||{};
   const s0 = d.session, s = s0 ? {...s0, def: formDef(s0.def, formLevel(k))} : null, adj = s && !s.def.formNote && !lg.fullPlan ? adjust(s.def, R.level) : null, wc = weekCounts(mondayOf(now));
   const sm = sleepMinFor(k), loadDone = s ? doneCount(k, s.def) : 0, hk = health.days[k]||{};
-  const tgt = isFast(now) ? [6,10] : strainTarget(R.level), yk = dateKey(addDays(now,-1)), yStrain = strainFor(yk), sessStrain = s ? strainOf(expectedLoad(s.def) + 25) : null;
+  const tgt = (typeof rehaOn==="function" && rehaOn() && rehaOn()<4) ? [0, rehaOn()<3 ? 8 : 12] : isFast(now) ? [6,10] : strainTarget(R.level), yk = dateKey(addDays(now,-1)), yStrain = strainFor(yk), sessStrain = s ? strainOf(expectedLoad(s.def) + 25) : null;
   const ySteps = health.days[yk]?.steps ?? null, yKcal = health.days[yk]?.kcal ?? null;
   const prot = lg.protein||0, pt = profile.proteinTarget;
   const blockTxt = w<1 ? `Block 1 starts ${fromKey(profile.blockStart).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}` : w>12 ? "Block complete" : `Week ${w}/12${DELOAD(w)?" · deload":""}`;
@@ -365,7 +369,8 @@ function renderToday(){
     ${ySteps!=null?`<div class="spread"><span>${ySteps.toLocaleString("de-DE")} steps</span><span class="mono small">load ${Math.round(Math.min(40,ySteps/1000*3))}</span></div>`:""}
     <p class="small">Strain 0 to 21 from heart rate zones and steps. Watch workouts arrive the next morning, so this dial shows yesterday.</p>`; }
   if(openDial==="sleep") why = sm ? `<p><b>${dur(sm)}</b> asleep, ${Math.round(sm/profile.asleepNeed*100)}% of your 7:30 need.${hk.onset!=null&&hk.wakeAt!=null?` Asleep ${fmt(hk.onset)}, awake ${fmt(hk.wakeAt)}.`:""}</p><p>Tonight: last coffee ${esc(profile.coffeeCutoff)}, lights out <b>${fmt(d.bed.bed)}</b> for ${dur(d.bed.inBed)} until ${fmt(d.bed.nextWake)}.</p>` : `<p>No sleep synced for last night. Log it below so recovery isn't blind.</p>`;
-  const coachLine = R.ill ? `${R.ill.text}. Keep today very easy.` : R.score==null ? "No data for last night yet. Do the check in below." :
+  const rehaNow = typeof rehaOn==="function" ? rehaOn() : 0;
+  const coachLine = rehaNow && !R.ill ? (R.score==null ? L("The ankle heals first.","Erst heilt das Sprunggelenk.") : R.level==="r" ? L("Tired. Ankle routine only.","Müde. Heute nur die Fuß Routine.") : L("Recovered, the ankle still heals.","Erholt, das Gelenk heilt noch.")) : R.ill ? `${R.ill.text}. Keep today very easy.` : R.score==null ? "No data for last night yet. Do the check in below." :
     isFast(now) ? `Fast day. Keep strain between ${tgt[0]} and ${tgt[1]}.` : `${({g:"Green. Your body can take load.",y:"Yellow. Train, but hold something back.",r:"Red. Recovery beats training today."})[R.level]} Strain target ${tgt[0]} to ${tgt[1]}.`;
   // week strip removed (Oti 03.11.2026): the Week tab already shows the days, here it only took space
   // ---- body today: four tiles, tap one for the why ----
@@ -398,14 +403,15 @@ function renderToday(){
   // fold (Oti 23.10.): the card can shrink to one line; remembered for the day on this device
   const folded = foldGet("train");
   html += `<div data-tk-slot></div>`;
+  html += typeof rehaCardHtml==="function" ? rehaCardHtml() : "";
   html += `<div class="card thero ${folded?"folded":""} ${s?`ty-${typeKey(s.def.type)}`:""}">
     <button type="button" class="tfold" id="tFold" aria-expanded="${!folded}" aria-label="${folded?L("Show workout","Workout zeigen"):L("Fold workout","Workout zuklappen")}"><span class="tfl">${s? `${esc(s.def.name)} · ${fmt(s.start)} · ${loadDone}/${s.def.total}` : esc(d.conflict? L("No slot today","Heute kein Platz") : L("Rest day","Ruhetag"))}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="spread tfull" style="flex-wrap:nowrap"><span class="eyebrow">${s?`${esc(s.def.type==="strength"?L("Strength","Kraft"):s.def.type==="run"?L("Run","Lauf"):s.def.type)} · ${fmt(s.start)} to ${fmt(s.end)}`:L("Today's training","Training heute")}</span>${s?`<span class="small">${L("Strain","Strain")} ≈ ${sessStrain.toFixed(0)}</span>`:""}</div>
+    <div class="spread tfull" style="flex-wrap:nowrap"><span class="eyebrow">${s?`${esc(s.def.type==="strength"?L("Strength","Kraft"):s.def.type==="run"?L("Run","Lauf"):s.def.type==="reha"?"Reha":s.def.type)} · ${fmt(s.start)} to ${fmt(s.end)}`:L("Today's training","Training heute")}</span>${s?`<span class="small">${L("Strain","Strain")} ≈ ${sessStrain.toFixed(0)}</span>`:""}</div>
     <div class="tfull"><h2>${s? esc(s.def.name) : d.conflict? L("No slot today","Heute kein Platz") : L("Rest day","Ruhetag")}</h2>${s?.def.sub?`<div class="small">${esc(s.def.sub)}${s.moved?` · moved from ${s.fromDay}`:""}${s.override?` · ${L("your change","deine Änderung")}`:""}</div>`:""}</div>
     ${d.coach?.length ? `<div class="tfull banner coachnote"><b>${L("Coach","Trainer")}:</b> ${d.coach.map(c=>`${esc(c.t)}. ${esc(c.why)}`).join(" ")}</div>` : ""}
     <div class="tfull tbody">${s?`<div class="tnums"><div><b>${Math.round(s.end - s.start)}</b><span>${L("minutes","Minuten")}</span></div><div><b>${exN}</b><span>${L("exercises","Übungen")}</span></div><div><b>${loadDone}/${s.def.total}</b><span>${L("sets","Sätze")}</span></div></div>
       ${heroNote ? `<div class="banner">${heroNote}</div>` : ""}
-      <button type="button" class="bigbtn" id="btnTrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>${done0? L("Training done · open","Training erledigt · öffnen") : loadDone? L("Continue training","Training fortsetzen") : L("Start training","Training starten")}</button>`
+      <button type="button" class="bigbtn" id="btnTrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>${done0? (s.def.type==="reha" ? L("Rehab done · open","Reha erledigt · öffnen") : L("Training done · open","Training erledigt · öffnen")) : loadDone && s.def.type!=="reha"? L("Continue training","Training fortsetzen") : s.def.type==="reha" ? L("Start rehab","Reha starten") : L("Start training","Training starten")}</button>`
     : d.conflict ? `<p class="small">The calendar left no room for ${esc(d.conflict)} today or on a flex day. Skip it rather than cramming it into a late night.</p>${chgBtn}`
     : isFast(now) ? `<p class="small">Fast day. No run planned: nothing refills your tank until dinner. Walk 30 to 45 min, keep coffee before ${esc(profile.coffeeCutoff)}.</p>${chgBtn}`
     : `<p class="small">${now.getDay()===6?"Your day off. Walk, family, no training guilt.":"Recovery is where the adaptation happens. A 20 to 30 min walk is plenty."}</p>${chgBtn}`}</div>

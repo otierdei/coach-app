@@ -1,8 +1,13 @@
 /* Exercise figures in the training view: a small moving 3D figure instead of a YouTube search.
    three.js, the body and the exercises load on the first tap only (fig/). */
-const FIG_V = "20261119a";
+const FIG_V = "20261222a";
 // name -> figure; first match wins, so the more specific names come first ("Band hammer curls" before "Hammer curls")
-const FIG_RE = [[/band assisted pull/i,"bandpull"],[/band assisted chin/i,"bandchin"],[/pull ups/i,"pullup"],[/chin ups/i,"chinup"],
+const FIG_RE = [
+  // rehab (22.12.2026), names in both languages
+  [/^leg up|hochlagern/i,"elevate"],[/ankle pumps|fuß auf und ab/i,"anklepump"],[/thigh squeeze|oberschenkel anspannen/i,"quadset"],[/weight shift|gewicht verlagern/i,"shift"],
+  [/calf raises, both|wadenheben beid/i,"calfraise"],[/single leg calf|wadenheben ein/i,"slcalf"],[/single leg balance|einbeinstand/i,"balance"],[/band eversion|band nach außen/i,"evert"],
+  [/knee push ups|liegestütze auf den knien/i,"kneepush"],[/seated band rows|rudern im sitzen/i,"seatrow"],[/seated curls|curls im sitzen/i,"seatcurl"],[/side plank on|seitstütz/i,"kneeside"],[/glute bridge|^brücke/i,"bridge"],[/^hops|^hüpfen/i,"squatjump"],
+  [/band assisted pull/i,"bandpull"],[/band assisted chin/i,"bandchin"],[/pull ups/i,"pullup"],[/chin ups/i,"chinup"],
   [/hanging knee/i,"kneeraise"],[/lying leg raise/i,"legraise"],[/false grip/i,"falsegrip"],[/dead hang/i,"deadhang"],[/chair dips/i,"chairdip"],[/^dips/i,"dips"],
   [/band resisted push/i,"bandpush"],[/close grip push/i,"closepush"],[/archer push/i,"archer"],[/decline push/i,"decline"],[/pike push/i,"pike"],[/^push ups/i,"pushup"],
   [/floor press/i,"floorpress"],[/overhead press/i,"ohpress"],[/overhead triceps/i,"ohtri"],[/triceps pushdown/i,"pushdown"],[/band rows/i,"bandrow"],[/inverted row/i,"invrow"],

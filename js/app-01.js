@@ -460,11 +460,11 @@ function sessionDef(key, w){
   d.sessionKey = key; if(dl) d.deload = true;
   return finishDef(d);
 }
-/* ================= block 2 (Oti, 14.12.2026): 04.01. to 28.03.2027 =================
+/* ================= block 2 (Oti, 14.12.2026), moved behind the rehab on 22.12.2026: 01.03. to 23.05.2027 =================
    Football and muscle up lead, 10k sub 45 by the end of March is second: one quality run a week (Wednesday) is the
    minimum dose, Saturday is football conditioning, Sunday an easy long run of at most 60 min or the match.
    Deload weeks 4 and 8; pull up max and muscle up attempt in weeks 6 and 12; 10k test Wednesday of week 12 (24.03.). */
-const B2_W0 = 15;                                         // week index of Monday 04.01.2027 (block 1 started 28.09.2026)
+const B2_W0 = 23;                                         // week index of Monday 01.03.2027 (was 15 = 04.01.; the rehab fills the weeks between, block 2 then starts at its week 1)
 const B2_WB = [9,10,11,8,12,9,10,8,11,12,11,12];          // load pattern borrowed from block 1 (phase 2, deload on 8)
 const B2_DL = b => b===4 || b===8;
 function block2Strength(d, key, b, dl){
@@ -755,7 +755,7 @@ function goalGuard(days){
   return {pull, legs, qual, miss};
 }
 function weekPlan(monday){
-  const key = coachSig()+"|"+dateKey(monday)+"|"+(profile.footballDates||[]).join()+"|"+((health&&health.workouts)||[]).filter(w=>SOCCER_RE.test(w.type||"")).map(w=>w.date+w.start).join()+"|"+Object.keys(calEvents).length+"|"+JSON.stringify(profile.sessions)+"|"+profile.blockStart+"|"+JSON.stringify(profile.overrides||{})+"|"+Object.values(calEvents).reduce((n,l)=>n+l.length,0)+"|"+progSig();
+  const key = coachSig()+"|"+dateKey(monday)+"|"+(profile.footballDates||[]).join()+"|"+((health&&health.workouts)||[]).filter(w=>SOCCER_RE.test(w.type||"")).map(w=>w.date+w.start).join()+"|"+Object.keys(calEvents).length+"|"+JSON.stringify(profile.sessions)+"|"+profile.blockStart+"|"+JSON.stringify(profile.overrides||{})+"|"+Object.values(calEvents).reduce((n,l)=>n+l.length,0)+"|"+progSig()+"|"+(typeof rehaSig==="function"?rehaSig():"");
   if(planCache.has(key)) return planCache.get(key);
   const w = weekIndex(monday);
   const days = [...Array(7)].map((_,i)=>{ const d=addDays(monday,i); const wk=wakeFor(d), bd=bedFor(d); return {date:d, busy:busyFor(d), wake:wk, bed:bd, session:null}; });
@@ -856,11 +856,13 @@ function weekPlan(monday){
     const st = toMin("17:30");
     d.session = {...d.session, def, start:st, end:st+def.min, ild:true}; d.conflict = null;
   }
+  // rehab plan (22.12.2026, js/app-16.js): replaces every session while it runs
+  const reha = typeof rehaApply==="function" && rehaApply(days);
   // hard day after a late night becomes a flag
   days.forEach((d,i)=>{ const prev = i>0? days[i-1] : {bed:bedFor(addDays(d.date,-1))}; d.afterLate = prev.bed.late && prev.bed.bed >= 23*60+30; });
   // goal guard: reports missing weekly doses (briefing and Today). It does not add sessions by itself:
   // Oti declined an automatic Strength B on the Tuesday flex evening after ETS (14.12.2026).
-  const guard = dateKey(addDays(monday,6)) >= COACH_FROM ? goalGuard(days) : null;
+  const guard = !reha && dateKey(addDays(monday,6)) >= COACH_FROM ? goalGuard(days) : null;
   const res = {w, days, guard}; planCache.clear(); planCache.set(key,res); return res;
 }
 function dayFromPlan(date){ return weekPlan(mondayOf(date)).days.find(d=>dateKey(d.date)===dateKey(date)); }
@@ -978,7 +980,7 @@ function blocksHtml(def, k){
     const altBtn = alts.length ? `<button type="button" class="ghost kxbtn" data-alt="${blkKey(sk,bi)}" data-k="${k}" data-ai="${ai+1 < alts.length ? ai+1 : -1}" aria-label="${esc(L("Switch to ","Wechseln zu ")+tr(nxt? nxt.n : b.n))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>${nxt ? (alts.length>1 ? `${L("Alternative","Alternative")} ${ai+2}` : L("Alternative","Alternative")) : L("Original","Original")}</span></button>` : "";
     const xBtns = str && isExBlock(b) ? `<button type="button" class="ghost kxbtn" data-xadd="${blkKey(sk,bi)}" data-k="${k}" aria-label="${esc(L("Add a set to ","Satz hinzufügen zu ")+tr(nm))}">${L("+ Set","+ Satz")}</button>${x?`<button type="button" class="ghost kxbtn" data-xdel="${blkKey(sk,bi)}" data-k="${k}" aria-label="${esc(L("Remove the last extra set of ","Letzten Zusatzsatz entfernen bei ")+tr(nm))}">${L("− Set","− Satz")}</button>`:""}` : "";
     const ctl = altBtn || xBtns ? `<div class="kxrow">${altBtn}${xBtns}</div>` : "";
-    return `<div class="block ${on===b.s?"done":""} ${a?"isalt":""}"><div class="bh"><span class="bn">${esc(nm)}</span><span class="row" style="gap:10px;flex-wrap:nowrap">${str?howto(nm):""}<span class="small muted mono">${on}/${b.s}${x?` +${xon}`:""}</span></span></div>${a?`<div class="small muted kxof"><span>${L("Instead of","Statt")}</span> <span>${esc(b.n)}</span></div>`:""}<div class="bd">${esc(ds)}</div>${note}<div class="sets">${boxes}${xboxes}</div>${ctl}</div>`;
+    return `<div class="block ${on===b.s?"done":""} ${a?"isalt":""}"><div class="bh"><span class="bn">${esc(nm)}</span><span class="row" style="gap:10px;flex-wrap:nowrap">${str||def.type==="reha"?howto(nm):""}<span class="small muted mono">${on}/${b.s}${x?` +${xon}`:""}</span></span></div>${a?`<div class="small muted kxof"><span>${L("Instead of","Statt")}</span> <span>${esc(b.n)}</span></div>`:""}<div class="bd">${esc(ds)}</div>${note}<div class="sets">${boxes}${xboxes}</div>${ctl}</div>`;
   }).join("") + (str ? `<p class="small muted" style="margin:4px 2px 0">Tap a set once for done, twice for reduced reps, a third time to clear.</p><p class="small muted" style="margin:2px 2px 0">${L("Extra sets are optional and do not count for done.","Zusatzsätze sind freiwillig und zählen nicht für erledigt.")}</p>` : "");
 }
 // reps in reserve after the last sets of a strength session (0, 1, 2, 3+); drives the progression

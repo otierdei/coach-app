@@ -990,3 +990,63 @@ body:has(#v-life:not([hidden])) nav.tabs button[aria-selected=true]{background:#
 #v-today .bhero.bnight .bhbtn{background:var(--card-2);color:var(--ink)}
 #v-today .thero .banner{background:var(--card-2);color:var(--ink)}
 #v-today .tfold{background:var(--card-2);color:var(--ink)}
+
+
+/* ===== Design C "Apple" (22.12.2026, Oti: "nimm das grelle Grün raus, Apple Farbe rein, als hätte es Apple designt"). Last layer.
+   iOS system look: black or grouped grey ground, flat cards without outlines, SF through the system font, system blue for every
+   action, one colour per area (recovery blue, sleep indigo, training and rehab pink, protein mint). No orange, no lime.
+   Life keeps its Practicing the Way palette. ===== */
+:root{--bg:#F2F2F7;--card:#FFFFFF;--card-2:#EFEFF4;--card-3:#E3E3E8;--line:#DCDCE0;--ink:#000000;--ink-2:#3A3A3C;--muted:#636369;
+  --accent:#0070E0;--accent-ink:#0068D6;--on-accent:#FFFFFF;--sage:#0068D6;
+  --hero:#FFFFFF;--hero-ink:#000000;--hero-muted:#636369;--hero-accent:#0068D6;--hero-line:#DCDCE0;
+  --strain:#D3123F;--steps:#0077A8;--sleep:#5B4FD6;--protein:#0B7F7A;--lift:#D3123F;--run:#0077A8;--sport:#0068D6;--focus:#0068D6;--meal:#636369;
+  --rec-g:#0068D6;--rec-y:#8A6A00;--rec-r:#C9252B;--g-ink:#0058B8;--y-ink:#6E5400;--r-ink:#A81C22;
+  --g-soft:rgba(0,112,224,.11);--y-soft:rgba(138,106,0,.13);--r-soft:rgba(201,37,43,.11);
+  --s-deep:#342E9C;--s-rem:#7468E8;--s-light:#CFCDF7;--s-awake:#8E8E93;--z5:#D3123F;
+  --work:#0070E0;--work-on:#FFFFFF;--work-soft:rgba(0,112,224,.10);--work-ink:#0058B8;--track:#E3E3E8;
+  --glass:rgba(255,255,255,.86);--glass-line:rgba(0,0,0,.06);--glass-on:#E3E3E8;--glass-on-ink:#0058B8;--glass-ink:#3A3A3C;--reha:#D3123F;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;--body:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--bg:#000000;--card:#1C1C1E;--card-2:#2C2C2E;--card-3:#3A3A3C;--line:#38383A;--ink:#FFFFFF;--ink-2:#D1D1D6;--muted:#A1A1A8;
+  --accent:#0A84FF;--accent-ink:#409CFF;--on-accent:#FFFFFF;--sage:#409CFF;
+  --hero:#1C1C1E;--hero-ink:#FFFFFF;--hero-muted:#A1A1A8;--hero-accent:#409CFF;--hero-line:#38383A;
+  --strain:#FF6482;--steps:#64D2FF;--sleep:#A79BFF;--protein:#66D4CF;--lift:#FF6482;--run:#64D2FF;--sport:#409CFF;--focus:#409CFF;--meal:#A1A1A8;
+  --rec-g:#409CFF;--rec-y:#FFD426;--rec-r:#FF6961;--g-ink:#409CFF;--y-ink:#FFD426;--r-ink:#FF6961;
+  --g-soft:rgba(10,132,255,.16);--y-soft:rgba(255,212,38,.13);--r-soft:rgba(255,105,97,.15);
+  --s-deep:#5E5CE6;--s-rem:#A79BFF;--s-light:#3B3A6B;--s-awake:#D1D1D6;--z5:#FF6482;
+  --work:#0A84FF;--work-on:#FFFFFF;--work-soft:rgba(10,132,255,.14);--work-ink:#409CFF;--track:#2C2C2E;
+  --glass:rgba(28,28,30,.86);--glass-line:rgba(255,255,255,.08);--glass-on:#2C2C2E;--glass-on-ink:#409CFF;--glass-ink:#D1D1D6;--glass-shadow:0 8px 30px rgba(0,0,0,.45);--reha:#FF6482}}
+:root[data-theme="dark"]{--bg:#000000;--card:#1C1C1E;--card-2:#2C2C2E;--card-3:#3A3A3C;--line:#38383A;--ink:#FFFFFF;--ink-2:#D1D1D6;--muted:#A1A1A8;
+  --accent:#0A84FF;--accent-ink:#409CFF;--on-accent:#FFFFFF;--sage:#409CFF;
+  --hero:#1C1C1E;--hero-ink:#FFFFFF;--hero-muted:#A1A1A8;--hero-accent:#409CFF;--hero-line:#38383A;
+  --strain:#FF6482;--steps:#64D2FF;--sleep:#A79BFF;--protein:#66D4CF;--lift:#FF6482;--run:#64D2FF;--sport:#409CFF;--focus:#409CFF;--meal:#A1A1A8;
+  --rec-g:#409CFF;--rec-y:#FFD426;--rec-r:#FF6961;--g-ink:#409CFF;--y-ink:#FFD426;--r-ink:#FF6961;
+  --g-soft:rgba(10,132,255,.16);--y-soft:rgba(255,212,38,.13);--r-soft:rgba(255,105,97,.15);
+  --s-deep:#5E5CE6;--s-rem:#A79BFF;--s-light:#3B3A6B;--s-awake:#D1D1D6;--z5:#FF6482;
+  --work:#0A84FF;--work-on:#FFFFFF;--work-soft:rgba(10,132,255,.14);--work-ink:#409CFF;--track:#2C2C2E;
+  --glass:rgba(28,28,30,.86);--glass-line:rgba(255,255,255,.08);--glass-on:#2C2C2E;--glass-on-ink:#409CFF;--glass-ink:#D1D1D6;--glass-shadow:0 8px 30px rgba(0,0,0,.45);--reha:#FF6482}
+.card,#v-today .bhero,#v-today .thero,#v-today .bhero.bnight,#v-today .bhero.bdone{border:0;border-radius:26px;box-shadow:none}
+#v-today .calmdate,#v-week h2,#v-progress h2,#v-sleep h2,#v-tasks h2,#v-train h2{font-weight:700;letter-spacing:-.022em;text-transform:none}
+#v-today h3,#v-week h3,#v-progress h3,#v-sleep h3,#v-tasks h3,#v-train h3,#sheet h2,#sheet h3{text-transform:none;letter-spacing:-.01em}
+h2,h3,h4,.eyebrow,.brand,.sec,.ring .l,.dial .dl,th,.tk-subh,.tk-impd>summary .ey,.wkday .wd small,#v-today .ntk{text-transform:none!important;letter-spacing:-.005em!important}
+h2,h3{letter-spacing:-.018em!important}
+.eyebrow,.sec,.tk-impd>summary .ey{font-size:14px;font-weight:500}
+main .view:not(#v-life) h3::before,main .view:not(#v-life) details>summary>span:first-child::before{display:none!important}
+main .view:not(#v-life) .sech h3,main .view:not(#v-life) .card>.spread>h3,main .view:not(#v-life) details.tk-area>summary>span:first-child,.fighow h4{font-size:18px!important;font-weight:600;color:var(--ink)}
+main .view:not(#v-life) .card,main .view:not(#v-life) section.card,main .view:not(#v-life) details.card,main .view:not(#v-life) .tmore{border-color:transparent!important;border-radius:26px}
+.bigbtn{border-radius:28px}
+/* rehab strip on Today and its sheet */
+.rehac{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:14px;width:100%;padding:18px 20px 20px;background:var(--card);border-radius:26px}
+.rehac:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rehah{display:flex;justify-content:space-between;align-items:baseline}
+.rehah b{font:700 28px/1.1 var(--display);letter-spacing:-.02em}
+.rehah span{font-size:17px;font-weight:600;color:var(--reha)}
+.rehas{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rehas i{height:10px;border-radius:5px;background:var(--track)}
+.rehas i.on{background:var(--reha)}.rehas i.done{background:color-mix(in srgb,var(--reha) 45%,var(--track))}
+#sheet .rehal{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.4}
+.rehag{background:var(--card-2);border-radius:20px;padding:2px 16px}
+.rehach{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line);line-height:1.3}
+.rehach:last-child{border-bottom:0}.rehach:focus-visible{outline:3px solid var(--accent);outline-offset:-2px;border-radius:12px}
+.rehab{flex:none;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:2px solid var(--muted);display:grid;place-items:center;color:var(--on-accent)}
+.rehach.on .rehab{background:var(--accent);border-color:var(--accent)}.rehab svg{width:15px;height:15px}
+#rehaNext:disabled{background:var(--card-2);color:var(--muted);cursor:default}

@@ -90,7 +90,7 @@
   let TH = {dark:false};
   const col = h => new T.Color(h).convertSRGBToLinear();
   const matP = (h, r) => new T.MeshStandardMaterial({color: col(h), roughness: r==null ? .9 : r, metalness: 0});
-  const C_ = k => ({wood:[0xB8AC9C,0x9C8F7E], dark:[0x6B6257,0x7E7468], steel:[0x77716A,0xA49B8F], plate:[0x4A443D,0x6E655A], band:[0x8C2F45,0xE08A9C], door:[0xD9D3CA,0x5A5047], pad:[0xA79C8C,0x857A6C]})[k][TH.dark?1:0];
+  const C_ = k => ({wood:[0xC4C7CE,0x5C5F67], dark:[0x5B5E66,0x7B7F88], steel:[0x8A8E97,0xAEB2BC], plate:[0x3A3C42,0x4A4D55], band:[0x0070E0,0x409CFF], door:[0xE4E6EB,0x3A3C42], pad:[0x9DB8DA,0x3E5674]})[k][TH.dark?1:0];
   const solid = m => { m.userData.solid = true; return m; };
   const PR = {
     floor(S){ return S.userData.floor || {scale:{set(){}}}; },
@@ -535,6 +535,107 @@
              "upperarm.L":arm(10,40,"L"),"forearm.L":arm(14,36,"L")},
       ik:{"foot.L":{t:[.13,measure().ankleH,.5], w:true, pole:[0,1,.2], dir:measure().foot[0], ref:measure().foot[1]}, "foot.R":{t:[-.13,measure().ankleH,.5], w:true, pole:[0,1,.2], dir:measure().foot[0], ref:measure().foot[1]}}})) };
 
+  // ---------- rehab figures (22.12.2026): right ankle in the brace ----------
+  const chairS = (S, z) => PR.box(S, [0,.22,z], [.46,.44,.42]);
+  const flexFoot = (deg) => { const a = deg*D2R; return [[0,-Math.sin(a),Math.cos(a)],[0,Math.cos(a),Math.sin(a)]]; };
+  const lieArms = { "upperarm.L":arm(0,16,"L"),"upperarm.R":arm(0,16,"R"),"forearm.L":arm(2,12,"L"),"forearm.R":arm(2,12,"R") };
+  // foot of a lying figure in the body frame: toes up is +z there; pump = degrees the toes point away
+  const lieFoot = pump => { const a = pump*D2R; return [[0,-Math.sin(a),Math.cos(a)],[0,Math.cos(a),Math.sin(a)]]; };
+  EX.elevate = { re:/leg up|hochlagern/i, en:"Leg up", de:"Bein hochlagern", work:[], hold:true, brace:true,
+    mus:{en:"Less swelling", de:"Weniger Schwellung"},
+    cues:{en:["Lie on your back, lower leg on a thick cushion","Foot higher than your heart","Brace stays on, breathe calmly"], de:["Auf den Rücken legen, Unterschenkel auf ein dickes Kissen","Fuß höher als dein Herz","Orthese bleibt an, ruhig atmen"]},
+    err:{en:"Only the heel rests and the knee hangs through.", de:"Nur die Ferse liegt auf und das Knie hängt durch."},
+    cam:{p:[2.7,1.1,1.3], l:[0,.25,0]}, props(S){ PR.box(S, [-.1,.15,.72], [.34,.3,.5]); },
+    keys:[0,1].map(k=>({frame:-90, at:{hips:[0,.05,.05]}, spine:[0,0,k?1:0,2,6,8], limbs:{...lieArms, "thigh.L":leg(4,4,"L"),"shin.L":leg(4,4,"L"),"foot.L":lieFoot(35), "thigh.R":leg(42,3,"R"),"shin.R":leg(2,3,"R"),"foot.R":lieFoot(20)}})) };
+  EX.anklepump = { side:"R", re:/ankle pumps|auf und ab/i, en:"Ankle pumps", de:"Fuß auf und ab", work:["calves","shins"], brace:true, tempo:[1.4,.4,1.4,.4],
+    mus:{en:"Calf and shin, brings the blood back up", de:"Wade und Schienbein, pumpt das Blut zurück"},
+    cues:{en:["Sit or lie with the leg long","Pull the toes toward you, then point them away","Only up and down, never inwards"], de:["Sitzen oder liegen, Bein lang","Zehen zu dir ziehen, dann wegstrecken","Nur auf und ab, nie nach innen"]},
+    err:{en:"Circling the foot or rolling it inwards.", de:"Den Fuß kreisen oder nach innen kippen."},
+    cam:{p:[1.7,.75,1.9], l:[0,.25,.6]}, props(S){},
+    keys:[0,1].map(k=>({frame:-90, at:{hips:[0,.05,.05]}, spine:[0,0,1,2,6,8], limbs:{...lieArms, "thigh.L":leg(52,5,"L"),"shin.L":leg(-48,5,"L"),"foot.L":[[0,-.98,-.1],[0,-.1,.98]], "thigh.R":leg(4,3,"R"),"shin.R":leg(3,3,"R"),"foot.R":lieFoot(k?58:8)}})) };
+  EX.quadset = { side:"R", re:/thigh squeeze|oberschenkel anspannen/i, en:"Thigh squeeze", de:"Oberschenkel anspannen", work:["quads"], brace:true, tempo:[.8,2.2,.8,.8],
+    mus:{en:"Front of the thigh", de:"Vorderer Oberschenkel"},
+    cues:{en:["Leg long, toes up","Press the back of the knee into the floor","Hold 5 seconds, let go"], de:["Bein lang, Zehen nach oben","Kniekehle in den Boden drücken","5 Sekunden halten, lösen"]},
+    err:{en:"Holding your breath.", de:"Die Luft anhalten."},
+    cam:{p:[2.3,.95,1.7], l:[0,.25,.4]}, props(S){},
+    keys:[0,1].map(k=>({frame:-90, at:{hips:[0,.05,.05]}, spine:[0,0,1,2,6,8], limbs:{...lieArms, "thigh.L":leg(52,5,"L"),"shin.L":leg(-48,5,"L"),"foot.L":[[0,-.98,-.1],[0,-.1,.98]], "thigh.R":leg(k?3:9,3,"R"),"shin.R":leg(k?4:-3,3,"R"),"foot.R":lieFoot(k?4:14)}})) };
+  const kneePush = k => { const kneeZ = -.62, sh = k ? [0,.23,.0] : [0,.55,-.03], hj = [0, k?.2:.36, -.42 + (k?.02:0)];
+    const dy = sh[1]-hj[1], dz = sh[2]-hj[2], pitch = Math.atan2(dz, dy)/D2R;
+    return {frame:pitch, at:{shoulders:sh}, spine:[0,0,0,0,-8,-14], shrug:k?2:6, curl:{"fingers.L":5,"fingers.R":5},
+      ik:{"hand.L":{...flatHand(.24,.02,8), pole:[.7,0,-1]}, "hand.R":{...flatHand(-.24,.02,8), pole:[-.7,0,-1]},
+          "foot.L":{t:[.1,.42,-1.0], w:true, pole:[0,-1,.1], dir:[0,.55,-.8], ref:[0,-.8,-.55]}, "foot.R":{t:[-.1,.42,-1.0], w:true, pole:[0,-1,.1], dir:[0,.55,-.8], ref:[0,-.8,-.55]}}}; };
+  EX.kneepush = { re:/knee push|auf den knien.*lieg|liegestütze auf den knien/i, en:"Knee push ups", de:"Liegestütze auf den Knien", work:["pecs","triceps","delts"], ecc:true, brace:true,
+    mus:{en:"Chest, triceps, front shoulders", de:"Brust, Trizeps, vordere Schulter"},
+    cues:{en:["Weight on the knees, feet in the air","One line from the knees to the head","Chest to a fist above the floor, press up"], de:["Gewicht auf den Knien, Füße in der Luft","Eine Linie von den Knien bis zum Kopf","Brust bis eine Faust über den Boden, hochdrücken"]},
+    err:{en:"The hips stay behind, only the head goes down.", de:"Die Hüfte bleibt hinten, nur der Kopf geht runter."},
+    cam:{p:[2.6,1.1,1.7], l:[0,.3,-.4]}, props(S){}, get keys(){ return this._k || (this._k = [kneePush(0), kneePush(1)]); } };
+  EX.kneeside = { re:/side plank|seitstütz/i, en:"Side plank on the knees", de:"Seitstütz auf den Knien", work:["obliques","abs","glutes"], tempo:[1.2,2.4,1.2,.7], brace:true,
+    mus:{en:"Side of the core", de:"Seitlicher Rumpf"},
+    cues:{en:["Elbow under the shoulder, knees bent","Lift the hips to one line","The feet stay relaxed"], de:["Ellbogen unter der Schulter, Knie gebeugt","Hüfte heben, bis alles eine Linie ist","Die Füße bleiben locker"]},
+    err:{en:"The hips sink or tip backwards.", de:"Die Hüfte sinkt ab oder kippt nach hinten."},
+    cam:{p:[.5,1.0,3.4], l:[0,.3,0]}, props(S){},
+    keys:[0,1].map(k=>{ const a = k ? 19 : 36, t = k ? 0 : 27, c = Math.cos(a*D2R), s = Math.sin(a*D2R); return {frame:{x:[-s,c,0], y:[c,s,0]}, at:{shoulders:[.42,k?.5:.51,0]}, spine:[0,0,0,0,0,0], side:k?[0,0,0,0,0,0]:[0,0,0,-2,-4,-4],
+      limbs:{"thigh.L":leg(6,t,"L"),"thigh.R":leg(6,-t,"R"),"shin.L":leg(-84,t,"L"),"shin.R":leg(-84,-t,"R"),"foot.L":[[0,-.35,-.93],[0,.93,-.35]],"foot.R":[[0,-.35,-.93],[0,.93,-.35]], "upperarm.L":arm(-4,6,"L"),"forearm.L":arm(18,-8,"L")},
+      wlimbs:{"upperarm.R":[[.04,-1,0],[0,0,-1]],"forearm.R":[[0,-.03,1],[0,-1,0]],"hand.R":[[0,-.03,1],[0,-1,0]]}}; }) };
+  const sitLegs = (fr) => ({"foot.L":stand(.13,.42,"L",6), "foot.R":fr || stand(-.13,.46,"R",6)});
+  EX.seatcurl = { re:/seated curls|curls im sitzen/i, en:"Seated curls", de:"Curls im Sitzen", work:["biceps","forearms"], brace:true,
+    mus:{en:"Biceps", de:"Bizeps"},
+    cues:{en:["Sit tall, both feet resting","Elbows stay at the sides","Curl up, lower in two to three seconds"], de:["Aufrecht sitzen, beide Füße abgelegt","Ellbogen bleiben am Körper","Hochbeugen, in zwei bis drei Sekunden ablassen"]},
+    err:{en:"Leaning back to swing the weight.", de:"Sich zurücklehnen, um Schwung zu holen."},
+    cam:{p:[2.5,1.2,2.5], l:[0,.7,0]}, props(S,F){ chairS(S,-.08); PR.dumbbell(F,"L","x"); PR.dumbbell(F,"R","x"); },
+    get keys(){ return this._k || (this._k = [curlPose(4,false), curlPose(135,false)].map(p=>({...p, at:{hips:[0,.52,-.04]}, ik:{...Object.fromEntries(Object.entries(p.ik||{}).filter(([n])=>!/foot/.test(n))), ...sitLegs()}}))); } };
+  EX.seatrow = { re:/seated band rows|rudern im sitzen/i, en:"Seated band rows", de:"Rudern im Sitzen mit Band", work:["lats","traps","biceps"], brace:true,
+    mus:{en:"Upper back, lats, biceps", de:"Oberer Rücken, Latissimus, Bizeps"},
+    cues:{en:["Sit tall, legs long and relaxed","Pull the elbows back past the ribs","Squeeze the shoulder blades, return slowly"], de:["Aufrecht sitzen, Beine lang und locker","Ellbogen an den Rippen vorbei nach hinten ziehen","Schulterblätter zusammen, langsam zurück"]},
+    err:{en:"Rocking back and forth with the upper body.", de:"Mit dem Oberkörper vor und zurück wippen."},
+    cam:{p:[2.6,1.1,1.5], l:[0,.4,.4]}, props(S,F){ F.band = PR.band(S); PR.box(S, [0,.36,1.42], [.07,.72,.07]); },
+    after(F){ F.band.set([gripW(F,"L"), new T.Vector3(.05,.42,1.37), new T.Vector3(0,.42,1.46), new T.Vector3(-.05,.42,1.37), gripW(F,"R")]); },
+    keys:[0,1].map(k=>({at:{hips:[0,.1,0]}, spine:k?[-4,-2,0,0,0,0]:[2,4,4,4,0,-4], shrug:k?0:6, curl:{"fingers.L":85,"fingers.R":85},
+      limbs:{"thigh.L":leg(86,7,"L"),"thigh.R":leg(86,7,"R"),"shin.L":leg(84,5,"L"),"shin.R":leg(84,5,"R"),"foot.L":[[0,.95,.3],[0,.3,-.95]],"foot.R":[[0,.95,.3],[0,.3,-.95]]},
+      ik:{"hand.L":{t:k?[.2,.4,.1]:[.1,.46,.52], w:true, pole:[.35,-.3,-1], dir:[0,.05,1], ref:[1,0,0]}, "hand.R":{t:k?[-.2,.4,.1]:[-.1,.46,.52], w:true, pole:[-.35,-.3,-1], dir:[0,.05,1], ref:[-1,0,0]}}})) };
+  EX.bridge = { re:/glute bridge|^brücke/i, en:"Glute bridge", de:"Brücke", work:["glutes","hamstrings"], tempo:[1.1,1.2,1.5,.6], brace:true,
+    mus:{en:"Glutes, back of the thigh", de:"Gesäß, hinterer Oberschenkel"},
+    cues:{en:["On your back, knees bent, heels down","Press the hips up to one line","Hold 2 seconds, lower slowly"], de:["Rückenlage, Knie gebeugt, Fersen am Boden","Hüfte hochdrücken, bis alles eine Linie ist","2 Sekunden halten, langsam ablassen"]},
+    err:{en:"Pushing up from the lower back.", de:"Aus dem unteren Rücken hochdrücken."},
+    cam:{p:[2.7,.95,1.1], l:[0,.25,0]}, props(S){},
+    keys:[0,1].map(k=>({frame:k?-117:-90, at:{shoulders:[0,.09,-.45]}, spine:k?[0,0,2,8,22,24]:[0,0,1,2,6,8], wlimbs:{"upperarm.L":[[.28,-.06,.95],[0,1,0]],"upperarm.R":[[-.28,-.06,.95],[0,1,0]],"forearm.L":[[.1,-.05,.99],[0,1,0]],"forearm.R":[[-.1,-.05,.99],[0,1,0]],"hand.L":[[.05,-.02,1],[0,-1,0]],"hand.R":[[-.05,-.02,1],[0,-1,0]]},
+      ik:{"foot.L":{t:[.13,measure().ankleH,.42], w:true, pole:[0,1,.2], ...footFlat("L",4)}, "foot.R":{t:[-.13,measure().ankleH,.42], w:true, pole:[0,1,.2], ...footFlat("R",4)}}})) };
+  // standing work next to a chair: both hands or one hand rest on its back
+  const chairBack = (S) => { PR.box(S, [0,.44,.64], [.42,.04,.4]); PR.box(S, [0,.68,.455], [.42,.38,.035]); for(const x of [-.19,.19]) for(const z of [.46,.82]) PR.box(S, [x,.21,z], [.035,.42,.035]); };
+  const onChair = {"hand.L":{t:[.15,.9,.4], w:true, pole:[.5,-.4,-1], dir:[0,-.1,1], ref:[0,-1,0]}, "hand.R":{t:[-.15,.9,.4], w:true, pole:[-.5,-.4,-1], dir:[0,-.1,1], ref:[0,-1,0]}};
+  // heel up: the ankle rises on an arc over the ball of the foot
+  const heel = (x, z, s, k) => { const m = measure(), a = k*38*D2R, r = .15; const f = m.foot[0], b = Math.atan2(-f[1], f[2]) + a;
+    return {t:[x, m.ankleH + r*Math.sin(a), z + r*(1-Math.cos(a))], pole:[0,0,1], dir:[0,-Math.sin(b),Math.cos(b)], ref:[0,Math.cos(b),Math.sin(b)]}; };
+  EX.shift = { re:/weight shift|gewicht verlagern/i, en:"Weight shift", de:"Gewicht verlagern", work:["calves","glutes"], tempo:[1.3,1.6,1.3,.6], brace:true,
+    mus:{en:"Gets the ankle used to load", de:"Gewöhnt das Gelenk an Belastung"},
+    cues:{en:["Feet hip wide, hands on the chair","Move your weight slowly to the right leg","Hold 3 seconds, back to the middle"], de:["Füße hüftbreit, Hände am Stuhl","Gewicht langsam auf das rechte Bein schieben","3 Sekunden halten, zurück zur Mitte"]},
+    err:{en:"Bending the upper body sideways instead of moving the hips.", de:"Den Oberkörper neigen, statt die Hüfte zu verschieben."},
+    cam:{p:[2.0,1.4,-3.2], l:[0,.9,.1]}, props(S){ chairBack(S); },
+    keys:[0,1].map(k=>({at:{hips:[k?-.11:0,k?.925:.93,0]}, spine:[0,0,0,2,0,0], side:k?[2,1,0,-1,-1,0]:[0,0,0,0,0,0], ik:{...onChair, "foot.L":stand(.14,0,"L",5), "foot.R":stand(-.14,0,"R",5)}})) };
+  EX.calfraise = { re:/calf raises|wadenheben beid/i, en:"Calf raises, both legs", de:"Wadenheben beidbeinig", work:["calves"], tempo:[1.0,.7,1.9,.5], brace:true,
+    mus:{en:"Calf", de:"Wade"},
+    cues:{en:["Hands on the chair, weight on both feet","Rise straight up over the big toe","Lower in two seconds"], de:["Hände am Stuhl, Gewicht auf beiden Füßen","Gerade hoch über den großen Zeh","In zwei Sekunden ablassen"]},
+    err:{en:"The ankles tip outwards on top.", de:"Oben kippen die Knöchel nach außen."},
+    cam:{p:[2.5,1.2,-2.4], l:[0,.8,.1]}, props(S){ chairBack(S); },
+    keys:[0,1].map(k=>({at:{hips:[0,.94+(k?.09:0),0]}, spine:[0,0,0,2,0,0], ik:{...onChair, "foot.L":heel(.12,0,"L",k), "foot.R":heel(-.12,0,"R",k)}})) };
+  const upLeg = {"thigh.L":leg(38,4,"L"),"shin.L":leg(-46,4,"L"),"foot.L":[[0,-.75,.66],[0,.66,.75]]};
+  EX.slcalf = { ...EX.calfraise, side:"R", re:/single leg calf|wadenheben ein/i, en:"Single leg calf raise", de:"Wadenheben einbeinig", brace:false,
+    cues:{en:["Stand on the right leg, fingertips on the chair","Rise as high as you can","Lower slowly in two seconds"], de:["Auf dem rechten Bein stehen, Finger am Stuhl","So hoch wie möglich drücken","In zwei Sekunden langsam ablassen"]},
+    err:{en:"Bouncing at the bottom.", de:"Unten federn."},
+    keys:[0,1].map(k=>({at:{hips:[-.07,.94+(k?.09:0),0]}, spine:[0,0,0,2,0,0], limbs:upLeg, ik:{...onChair, "foot.R":heel(-.09,0,"R",k)}})) };
+  EX.balance = { side:"R", re:/single leg balance|einbeinstand/i, en:"Single leg balance", de:"Einbeinstand", work:["calves","shins","glutes"], hold:true, brace:true,
+    mus:{en:"Ankle stability", de:"Stabilität im Sprunggelenk"},
+    cues:{en:["Right leg, knee slightly bent","Look at a fixed point, arms relaxed","A chair stands in reach"], de:["Rechtes Bein, Knie leicht gebeugt","Einen festen Punkt anschauen, Arme locker","Ein Stuhl steht in Reichweite"]},
+    err:{en:"Locking the knee and holding your breath.", de:"Das Knie durchdrücken und die Luft anhalten."},
+    cam:{p:[2.1,1.2,3.1], l:[0,.9,0]}, props(S){},
+    keys:[0,1].map(k=>({at:{hips:[-.08,.92,0]}, spine:[1,0,0,0,0,0], side:k?[-2,0,1,2,1,0]:[1,0,-1,-1,0,0], limbs:{...upLeg, "upperarm.L":arm(8,k?52:40,"L"),"upperarm.R":arm(8,k?38:50,"R"),"forearm.L":arm(22,k?48:36,"L"),"forearm.R":arm(22,k?34:46,"R")}, ik:{"foot.R":stand(-.09,0,"R",4)}})) };
+  EX.evert = { side:"R", re:/eversion|band nach außen/i, en:"Band eversion", de:"Band nach außen", work:["calves","shins"], tempo:[1.0,.5,1.7,.6],
+    mus:{en:"Outer lower leg, protects from rolling the ankle", de:"Äußerer Unterschenkel, schützt vor dem Umknicken"},
+    cues:{en:["Sit, band around both forefeet","The heel stays down, turn the right foot outwards","Return slowly"], de:["Sitzen, Band um beide Vorfüße","Ferse bleibt stehen, rechten Fuß nach außen drehen","Langsam zurück"]},
+    err:{en:"The whole knee swings outwards.", de:"Das ganze Knie geht mit nach außen."},
+    cam:{p:[1.1,1.15,2.5], l:[0,.5,.3]}, props(S,F){ chairS(S,-.08); F.band = PR.band(S); },
+    after(F){ const a = tipW(F,"foot.L"), b = tipW(F,"foot.R"), P = (o,x,y) => o.clone().add(new T.Vector3(x,y,0)); F.band.set([P(a,.055,.0), P(a,0,.045), P(b,0,.045), P(b,-.055,.0), P(b,0,-.03), P(a,0,-.03), P(a,.055,.0)]); },
+    keys:[0,1].map(k=>({at:{hips:[0,.52,-.04]}, spine:[2,2,2,2,8,10], limbs:{"upperarm.L":arm(24,10,"L"),"upperarm.R":arm(24,10,"R"),"forearm.L":arm(62,4,"L"),"forearm.R":arm(62,4,"R")}, ik:{"foot.L":stand(.1,.44,"L",0), "foot.R":stand(-.1,.44,"R",k?34:-2)}})) };
   EX.warmup = { re:/warm up/i, en:"Warm up + mobility", de:"Aufwärmen + Mobilität", work:["quads","glutes","delts"],
     mus:{en:"Whole body", de:"Ganzer Körper"},
     cues:{en:["Sink into a deep squat, chest up","Stand and reach both arms overhead","Breathe, five slow rounds"], de:["Tief in die Hocke, Brust aufrecht","Aufstehen und beide Arme nach oben strecken","Ruhig atmen, fünf langsame Runden"]},
@@ -578,7 +679,7 @@
     if(E.cam.dy) look.y += E.cam.dy;
     C.position.copy(look.clone().add(dir.clone().multiplyScalar(4))); C.lookAt(look); C.updateMatrixWorld(true);
     const e = C.matrixWorld.elements, right = new T.Vector3(e[0],e[1],e[2]), up = new T.Vector3(e[4],e[5],e[6]);
-    const tv = Math.tan(C.fov*D2R/2), th = tv*C.aspect, m = E.cam.m || .8;
+    const tv = Math.tan(C.fov*D2R/2), th = tv*C.aspect, m = E.cam.m || .9;
     let d = 1.2; for(const p of pts){ const r = p.clone().sub(look), a = r.dot(dir); d = Math.max(d, a + Math.abs(r.dot(right))/(m*th), a + Math.abs(r.dot(up))/(m*tv)); }
     return {look, base: dir.multiplyScalar(d)};
   }
@@ -587,11 +688,13 @@
     const E = ex()[id]; if(!E) return null; opts = opts || {};
     TH = {dark: !!opts.dark};
     const w = opts.w || el.clientWidth || 320, h = opts.h || Math.round(w*.85);
-    const {R,S,C} = F3.scene(el, w, h, TH.dark), F = F3.build();
-    F.g.setAttribute("color", new T.BufferAttribute(F3.colours(E.work, TH.dark), 3)); S.add(F.mesh);
+    const {R,S,C} = F3.scene(el, w, h, TH.dark), F = F3.build({dark:TH.dark, brace:!!E.brace});
+    F.g.setAttribute("color", new T.BufferAttribute(F3.colours(E.work, TH.dark, E.side), 3)); S.add(F.mesh);
     // floor: one flat disc in a tone just off the stage, the soft shadow lies on top of it
     let fc; try{ fc = opts.floor ? new T.Color(opts.floor) : null; }catch(e){ fc = null; }
-    const disc = new T.Mesh(new T.CircleGeometry(1.9, 72), new T.MeshBasicMaterial({color: (fc || new T.Color(TH.dark ? 0x3A3027 : 0xE1DED8)).convertSRGBToLinear()}));
+    // the floor fades out to the edge instead of ending in a hard line
+    const cv = document.createElement("canvas"); cv.width = cv.height = 128; const cx = cv.getContext("2d"), gr = cx.createRadialGradient(64,64,6,64,64,64); gr.addColorStop(0,"#fff"); gr.addColorStop(.45,"#bbb"); gr.addColorStop(1,"#000"); cx.fillStyle = gr; cx.fillRect(0,0,128,128);
+    const disc = new T.Mesh(new T.CircleGeometry(1.7, 72), new T.MeshBasicMaterial({color: (fc || new T.Color(TH.dark ? 0x3A3A3C : 0xE3E3E8)).convertSRGBToLinear(), alphaMap:new T.CanvasTexture(cv), transparent:true, depthWrite:false}));
     disc.rotation.x = -Math.PI/2; disc.position.y = -.002; S.add(disc); S.userData.floor = disc;
     const catcher = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({opacity: TH.dark ? .42 : .2})); catcher.rotation.x = -Math.PI/2; catcher.receiveShadow = true; S.add(catcher);
     E.props && E.props(S, F);

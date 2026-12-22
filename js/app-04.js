@@ -387,7 +387,8 @@ function buildSchedule(n){
       commitments:d.busy.map(b=>`${b.t} ${fmt(b.s)}-${fmt(b.e)}`),
       session: s ? {key:s.def.sessionKey, name:s.def.name, sub:s.def.sub||"", start:fmt(s.start), end:fmt(s.end), hard:!!s.def.hard, keySession:!!s.def.keySession, sets:s.def.total, lines:withAlt(s.def, dateKey(date)).lines, moved:s.moved?`from ${s.fromDay}`:""} : null,
       coach: (d.coach||[]).map(c=>({change:c.de?.t||c.t, why:c.de?.why||c.why})), lost: d.lost||null, guard: i===0 || date.getDay()===1 ? (weekPlan(mondayOf(date)).guard||null) : undefined,
-      conflict: d.conflict||null, nap: footballDay(addDays(date,-1)) ? (b=>fmt(b ? Math.min(b.s+30, 15*60-20) : 13*60))(d.busy.find(x=>/lunch|mittag/i.test(x.t))) : null, microBreak: (m=>m?{start:fmt(m.s), end:fmt(m.e), label: m.g==="mob" ? "Bewegungspause: 5 min Mobility (10 Katze Kuh, 3 World's Greatest Stretch pro Seite, 60 s tiefe Hocke, 5 Hüfte 90/90 pro Seite, 10 Schulterkreise mit Handtuch)" : `Bewegungspause: ${m.reps.replace("per leg","pro Bein")} ${({push:"Liegestütze",pull:"Klimmzüge",legs:"Bulgarian Split Squats"})[m.g]}`}:null)(microBreak(d))});
+      reha: d.reha ? {phase:d.reha, of:5, name:PHASES()[d.reha-1].n, day:rehaDay(date), rules:PHASES()[d.reha-1].rules} : undefined,
+      conflict: d.conflict||null, nap: footballDay(addDays(date,-1)) ? (b=>fmt(b ? Math.min(b.s+30, 15*60-20) : 13*60))(d.busy.find(x=>/lunch|mittag/i.test(x.t))) : null, microBreak: (m=>m?{start:fmt(m.s), end:fmt(m.e), label: m.reha ? "Bewegungspause: 2 × 12 Liegestütze auf den Knien, Fuß bleibt frei" : m.g==="mob" ? "Bewegungspause: 5 min Mobility (10 Katze Kuh, 3 World's Greatest Stretch pro Seite, 60 s tiefe Hocke, 5 Hüfte 90/90 pro Seite, 10 Schulterkreise mit Handtuch)" : `Bewegungspause: ${m.reps.replace("per leg","pro Bein")} ${({push:"Liegestütze",pull:"Klimmzüge",legs:"Bulgarian Split Squats"})[m.g]}`}:null)(microBreak(d))});
   }
   return out;
 }
@@ -396,8 +397,8 @@ async function writeSchedule(force){
   if(!db) return;
   const today = dateKey(new Date());
   try{
-    if(!force){ const s = await db.doc("app/schedule").get(); if(s.exists && s.data().generatedFor===today && s.data().planVersion===19) return; }
-    await db.doc("app/schedule").set({generatedFor:today, planVersion:19, stepGoal:profile.stepGoal, generatedAt:Date.now(), days:buildSchedule(42),
+    if(!force){ const s = await db.doc("app/schedule").get(); if(s.exists && s.data().generatedFor===today && s.data().planVersion===20) return; }
+    await db.doc("app/schedule").set({generatedFor:today, planVersion:20, stepGoal:(p=>p && p<3 ? null : profile.stepGoal)(rehaOn()), generatedAt:Date.now(), days:buildSchedule(42),
       profile:{wake:profile.wake, proteinTarget:profile.proteinTarget, maxHr:profile.body.maxHr, weightKg:profile.body.weightKg, goal:profile.body.goal, priority:profile.body.priority, targets:profile.targets, dream:profile.dream, latest:Object.fromEntries(METRICS.map(m=>[m.k, latest(m.k)]))}});
   }catch(e){}
 }

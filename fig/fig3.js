@@ -1,6 +1,8 @@
 /* Exercise figures v3: CC0 MakeHuman body (athletic male), 20 bone rig.
    18.11.2026 (Design A): matte stone body, working muscles in the wine accent, soft key and fill light,
    soft floor shadow, light and dark stage.
+   22.12.2026 (Apple look): cool satin body, shorts, working muscles in the system pink, rim light, floor that fades out,
+   ankle brace for the rehab figures.
    Posing: every bone gets a world direction plus a bend reference; arms and legs are solved with two bone IK,
    so hands and feet sit exactly on their targets (floor, box, bar). */
 (function(){
@@ -20,12 +22,12 @@
 
   // colour per vertex: stone body, accent where the muscle works, a faint seam between muscles for the contours
   const lin = h => { const c = new T.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; };
-  const PAL = { light: {body: lin(0xD2CBC1), work: lin(0x8C2F45), seam: .86}, dark: {body: lin(0xCFC7BB), work: lin(0xE08A9C), seam: .86} };
-  function colours(work, dark){
+  const PAL = { light: {body: lin(0xCDD0D7), work: lin(0xF0305A), seam: .82}, dark: {body: lin(0xBFC2CA), work: lin(0xFF375F), seam: .80} };
+  function colours(work, dark, side){
     const P = PAL[dark ? "dark" : "light"], WHITE = P.body, RED = P.work, SEAM = P.seam;
     const n = M.pos.length/3, R = M.regions, act = new Float32Array(n), seam = new Float32Array(n);
     const on = new Set(work.map(w=>R.indexOf(w)));
-    for(let i=0;i<n;i++) act[i] = on.has(M.reg[i]) ? 1 : 0;
+    for(let i=0;i<n;i++) act[i] = on.has(M.reg[i]) && !(side==='R' && M.pos[i*3] > 0) ? 1 : 0;
     for(let i=0;i<n;i++){ const r = M.seg[i]; for(const j of M.adj[i]) if(M.seg[j]!==r && (r||M.seg[j])) { seam[i] = (r && M.seg[j]) ? 1 : .55; break; } }
     let a = act, s = seam;
     for(let k=0;k<2;k++){ const a2=new Float32Array(n), s2=new Float32Array(n);
@@ -37,7 +39,30 @@
     return col;
   }
 
-  function build(){
+  // which vertices may wear shorts (1) or the brace on the right ankle (2), from the bone that moves them most
+  function wear(){
+    if(M.wear) return M.wear; const n = M.pos.length/3, a = new Float32Array(n), L = new Set(["hips","spineA","thigh.L","thigh.R"]), A = new Set(["shin.R","foot.R"]);
+    for(let i=0;i<n;i++){ let b = 0, w = -1; for(let k=0;k<4;k++) if(M.sw[i*4+k] > w){ w = M.sw[i*4+k]; b = M.si[i*4+k]; } const nm = M.bones[b].n; a[i] = L.has(nm) ? 1 : A.has(nm) ? 2 : 0; }
+    return M.wear = a;
+  }
+  function bodyMat(opts){
+    const mat = new T.MeshPhysicalMaterial({vertexColors:true, roughness:.62, metalness:0, clearcoat:.18, clearcoatRoughness:.6}), c = lin(opts.dark ? 0x34363C : 0x3A3D45), b = lin(opts.dark ? 0x0A84FF : 0x0070E0);
+    mat.onBeforeCompile = sh => { sh.uniforms.uCloth = {value:new T.Vector3(...c)}; sh.uniforms.uBrace = {value:new T.Vector3(...b)}; sh.uniforms.uOn = {value: opts.brace ? 1 : 0};
+      sh.vertexShader = "attribute float wear; varying float vWear; varying vec3 vRest;\n" + sh.vertexShader.replace("#include <begin_vertex>", `vWear = wear; vRest = position;
+        vec3 transformed = vec3(position);
+        float shorts = (wear > .5 && wear < 1.5 && position.y < .172 && position.y > -.115) ? 1. : 0.;
+        float cuff = (uOnV > .5 && wear > 1.5 && position.y < -.575 && position.y > -.80 && position.z < .085) ? 1. : 0.;
+        transformed += normal * (shorts*.007 + cuff*.007);`).replace("void main() {", "uniform float uOnV;\nvoid main() {");
+      sh.uniforms.uOnV = sh.uniforms.uOn;
+      sh.fragmentShader = "uniform vec3 uCloth, uBrace; uniform float uOn; varying float vWear; varying vec3 vRest;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+        float work = clamp((diffuseColor.r - diffuseColor.g*1.35)*2.2, 0., 1.);
+        if(vWear > .45 && vWear < 1.4 && vRest.y < .172 && vRest.y > -.115){ vec3 cl = vRest.y > .152 ? uCloth*1.7 : uCloth; diffuseColor.rgb = mix(cl, vec3(.62,.03,.09), work*.75); }
+        if(uOn > .5 && vWear > 1.6 && vRest.y < -.575 && vRest.y > -.80 && vRest.z < .085){ float st = step(.5, fract((vRest.y+.575)*-13.3)); diffuseColor.rgb = mix(uBrace, uBrace*.55, st*.8); }`); };
+    return mat;
+  }
+
+  function build(opts){
+    opts = opts || {};
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(M.pos.map(x=>x*SC), 3));
     g.setIndex(M.idx);
@@ -48,7 +73,8 @@
     M.bones.forEach((b,i)=>{ const h = v3(b.h).multiplyScalar(SC);
       if(b.p){ const p = M.bones[M.nb[b.p]]; bones[M.nb[b.p]].add(bones[i]); bones[i].position.copy(h.sub(v3(p.h).multiplyScalar(SC))); }
       else bones[i].position.copy(h); });
-    const mat = new T.MeshStandardMaterial({vertexColors:true, roughness:.88, metalness:0});
+    g.setAttribute('wear', new T.Float32BufferAttribute(wear(), 1));
+    const mat = bodyMat(opts);
     const mesh = new T.SkinnedMesh(g, mat); mesh.castShadow = true; mesh.frustumCulled = false;
     const root = bones[0]; mesh.add(root); mesh.bind(new T.Skeleton(bones));
     return {mesh, bones, g};
@@ -120,11 +146,11 @@
     R.shadowMap.enabled = true; R.shadowMap.type = T.VSMShadowMap;
     el.appendChild(R.domElement);
     const S = new T.Scene(), C = new T.PerspectiveCamera(30, w/h, .05, 50);
-    S.add(new T.HemisphereLight(0xfffaf2, dark ? 0x4a4036 : 0x9a8f80, dark ? .78 : .82));
-    const k = new T.DirectionalLight(0xfff6ea, dark ? 1.05 : 1.15); k.position.set(1.6, 4.2, 2.6); k.castShadow = true;
+    S.add(new T.HemisphereLight(0xf4f7ff, dark ? 0x2a2c33 : 0x9a9ca6, dark ? .62 : .78));
+    const k = new T.DirectionalLight(0xffffff, dark ? 1.02 : 1.05); k.position.set(1.6, 4.2, 2.6); k.castShadow = true;
     k.shadow.mapSize.set(1024, 1024); k.shadow.radius = 9; k.shadow.blurSamples = 16; k.shadow.bias = -0.0006;
     Object.assign(k.shadow.camera, {left:-2.2, right:2.2, top:2.6, bottom:-2.2, near:.5, far:9}); S.add(k); S.add(k.target);
-    const r = new T.DirectionalLight(0xf2f0ff, dark ? .32 : .36); r.position.set(-3, 2.2, -2); S.add(r);
+    const r = new T.DirectionalLight(0xdfe8ff, dark ? .95 : .5); r.position.set(-2.6, 2.4, -3.2); S.add(r);   // rim light, lifts the figure off the stage
     return {R,S,C,key:k};
   }
   window.FIG3 = {setModel, build, apply, colours, scene, lerp, lv, ease, M:()=>M};
