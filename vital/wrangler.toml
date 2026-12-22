@@ -1,0 +1,19 @@
+name = "vital"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[assets]
+directory = "app"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vital"
+database_id = "__D1_ID__"
+migrations_dir = "migrations"
+
+# 10:30 and 19:00 in Berlin, winter and summer time. The worker checks the local hour itself.
+[triggers]
+crons = ["30 8,9 * * *", "0 17,18 * * *"]

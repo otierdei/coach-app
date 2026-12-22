@@ -1,0 +1,4 @@
+app/fig/
+.wrangler/
+node_modules/
+wrangler.local.toml
