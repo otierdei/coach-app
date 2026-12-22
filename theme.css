@@ -1117,3 +1117,12 @@ body:has(#v-today.tvon[data-tv]:not([data-tv=home]):not([hidden])) header.top{di
 #v-today.tvon[data-tv=home] > [data-tkcard]:not(:has(.list)) > .spread{display:flex!important;min-height:52px;align-items:center}
 #v-today.tvon[data-tv=home] > [data-tkcard]:not(:has(.list)) > .spread h3{font-size:17px!important;font-weight:400}
 #v-today.tvon[data-tv=home] > [data-tkcard]:not(:has(.list)) > p{display:none}
+/* results on the first page: one line each, the text waits in the sheet (22.12.2026) */
+#v-today.tvon > .ntc{background:var(--card);border-radius:24px;padding:4px 18px;gap:0}
+#v-today.tvon > .ntc .ntrow{background:transparent;border:0;border-radius:0;padding:8px 0;min-height:56px;border-bottom:1px solid var(--line);box-shadow:none;align-items:center}
+#v-today.tvon > .ntc .ntrow:last-child{border-bottom:0}
+#v-today.tvon > .ntc :is(.ntk,.nts){display:none}
+#v-today.tvon > .ntc .ntt{font-size:17px;font-weight:400}
+body:has(#v-today.tvon:not([hidden])) header.top #syncPill:not(.y){display:none}
+#v-today.tvon > .ntc .ntmore{padding:10px 0;font-size:15px;color:var(--muted)}#v-today.tvon > .ntc .bhero.bnight{display:grid;padding:16px 0;background:transparent}
+#v-today.tvon > .calmhd{order:-3}#v-today.tvon > .tvtiles{order:-2}#v-today.tvon > .ntc{order:1}#v-today.tvon > .tvline:last-child{order:2}#v-today.tvon > .tvpills{order:-3}#v-today.tvon > .tvhero{order:-2}
