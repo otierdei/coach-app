@@ -22,7 +22,7 @@ export function sec(s) {
 export const dayOf = t => { const d = new Date(t * 1000); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); };
 export const hhmm = t => { const d = new Date(t * 1000); return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); };
 export const addDays = (d, n) => dayOf(Date.parse(d + "T00:00:00Z") / 1000 + n * 86400);
-const stage = s => /deep|tief/i.test(s) ? "deep" : /rem/i.test(s) ? "rem" : /wach|awake/i.test(s) ? "awake" : /bett|bed/i.test(s) ? null : /core|kern|leicht|light|asleep|schlaf/i.test(s) ? "light" : null;
+const stage = s => /deep|tief/i.test(s) ? "deep" : /rem/i.test(s) ? "rem" : /wach|awake/i.test(s) ? "awake" : /bett|bed/i.test(s) ? null : /core|kern|leicht|light|asleep|schlaf|schläf/i.test(s) ? "light" : null;
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const day = (o, d) => o[d] || (o[d] = {});
 
@@ -32,10 +32,12 @@ export function parseShortcut(p, now) { // now = {day, sec} local
   // sleep: stages, clustered into nights (gaps up to 3 h), one night per wake up day
   const v = lines(q.slp), s = lines(q.slp_t), e = lines(q.slp_e), seen = new Set(); let sl = [];
   for (let i = 0; i < s.length; i++) {
-    const st = stage(v[i] || ""), a = sec(s[i]), b = sec(e[i]); if (!st || a == null || b == null || b <= a || b - a > 14 * 3600) continue;
+    const st = stage(v[i] || ""), a = sec(s[i]), b = sec(e[i]); if (!st || a == null || b == null || b < a || b - a > 14 * 3600) continue;
     const key = a + "|" + b + "|" + st; if (seen.has(key)) continue; seen.add(key); sl.push({ st, a, b });
   }
-  sl.sort((x, y) => x.a - y.a);
+  sl.sort((x, y) => x.a - y.a || x.b - y.b);
+  // times without seconds end up to a minute early ("01:10" for 01:10:59): close gaps of one minute to the next stage
+  for (let i = 0; i + 1 < sl.length; i++) { const gap = sl[i + 1].a - sl[i].b; if (gap > 0 && gap <= 60) sl[i].b = sl[i + 1].a; }
   const nights = {}; let c = null; const cl = [];
   for (const x of sl) { if (c && x.a - c.b <= 3 * 3600) { c.b = Math.max(c.b, x.b); c.x.push(x); } else { c = { a: x.a, b: x.b, x: [x] }; cl.push(c); } }
   for (const g of cl) {
@@ -59,7 +61,7 @@ export function parseShortcut(p, now) { // now = {day, sec} local
   rt.forEach((t, i) => { const x = num(rv[i]), a = sec(t); if (x >= 30 && x <= 120 && a != null) day(out, dayOf(a)).rhr = Math.round(x); });
   // steps and energy: with dates one value per day; without dates the sum only fits "the last day"
   for (const f of ["steps", "kcal"]) {
-    const a = lines(q[f]).map(num), t = lines(q[f + "_t"]); if (!a.some(x => x != null)) continue;
+    const a = lines(q[f]).map(x => num(/^\d{1,3}(\.\d{3})+(\D|$)/.test(x) ? x.replace(/\./g, "") : x)), t = lines(q[f + "_t"]); if (!a.some(x => x != null)) continue;
     if (t.some(Boolean)) { const sum = {}; t.forEach((x, i) => { const y = sec(x); if (y != null && a[i] != null) sum[dayOf(y)] = (sum[dayOf(y)] || 0) + a[i]; });
       for (const d in sum) day(out, d)[f] = Math.round(sum[d]); }
     else { const n = Math.round(a.reduce((x, y) => x + (y || 0), 0)), d = now.sec % 86400 < 12 * 3600 ? addDays(now.day, -1) : now.day; if (n > 0) { day(out, d)[f] = n; day(out, d)[f + "Approx"] = true; } }

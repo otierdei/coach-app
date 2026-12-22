@@ -35,3 +35,9 @@ test("strength: two good sessions step up, a hard one steps down, A and B altern
   assert.equal(strengthPlan([]).which, "A"); assert.equal(strengthPlan(s(["ok"])).which, "B"); assert.equal(strengthPlan(s(["ok", "easy"])).lvl, 1); assert.equal(strengthPlan(s(["ok", "ok", "hard"])).lvl, 0); });
 test("step goal stays between 5000 and 9000", () => { assert.equal(stepGoal(mk(20, () => ({ steps: 2000 })), D), 5000); assert.equal(stepGoal(mk(20, () => ({ steps: 20000 })), D), 9000); assert.equal(stepGoal({}, D), 7000); });
 test("no dashes in visible text", async () => { const fs = await import("node:fs"); for (const f of ["src/coach.js", "src/index.js", "app/app.js"]) assert.doesNotMatch(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/"–"/g, ""), /[–—]/); });
+
+test("German iPhone: stage names, dates in words, thousands dot in steps, resting pulse left out", () => {
+  const r = parseShortcut({ slp: "Im Bett\nKern\nTief\nREM\nWach\nKern", slp_t: "21. Dez. 2026 um 23:00\n21. Dez. 2026 um 23:10\n22. Dez. 2026 um 01:10\n22. Dez. 2026 um 02:10\n22. Dez. 2026 um 03:10\n22. Dez. 2026 um 03:20", slp_e: "22. Dez. 2026 um 06:00\n22. Dez. 2026 um 01:10\n22. Dez. 2026 um 02:10\n22. Dez. 2026 um 03:10\n22. Dez. 2026 um 03:20\n22. Dez. 2026 um 06:00",
+    hr: Array(12).fill("52 Schläge/min").join("\n"), hr_t: Array(12).fill("22. Dez. 2026 um 02:00").join("\n"), steps: "8.411\n1.250 Schritte", steps_t: "21. Dez. 2026 um 00:00\n22. Dez. 2026 um 00:00" }, now(D, 9));
+  assert.deepEqual(r.days[D].sleep, { start: "23:10", end: "06:00", min: 400, deep: 60, rem: 60, light: 280, awake: 10, stages: true });
+  assert.equal(r.days[D].pulse, 52); assert.equal(r.days["2026-12-21"].steps, 8411); assert.equal(r.days[D].steps, 1250); });
