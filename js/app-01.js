@@ -897,7 +897,11 @@ function recovery(date){
   if(h.hrv && B.hrv){ const s = clamp(50 + (h.hrv/B.hrv-1)*250, 0, 100); ws+=.4; ss+=.4*s; const p=Math.round((h.hrv/B.hrv-1)*100); parts.push([s>=50?"g":s>=30?"y":"r", `HRV ${Math.round(h.hrv)} ms (${p>=0?"+":""}${p}%)`]); }
   if(h.rhr && B.rhr){ const dlt = h.rhr - B.rhr, s = clamp(60 - dlt*9, 0, 100); ws+=.3; ss+=.3*s; parts.push([dlt<3?"g":dlt<6?"y":"r", `RHR ${Math.round(h.rhr)} (${dlt>=0?"+":""}${Math.round(dlt)})`]); }
   const sm = sleepMinFor(k);
-  if(sm){ const s = clamp(sm/profile.asleepNeed*100, 0, 100); ws+=.3; ss+=.3*s; parts.push([s>=88?"g":s>=75?"y":"r", `Slept ${dur(sm)}`]); }
+  // sleep keeps 30 % in total: length 60, quality 25, efficiency 15 of it (Oti 22.12.2026). The quality score follows the length almost
+  // one to one (r 0.92 over 8 nights), so it must not get extra weight. A missing value simply drops out.
+  if(sm){ const s = clamp(sm/profile.asleepNeed*100, 0, 100), hw = h.sleepMin!=null, q = hw ? h.sq : null, e = hw ? h.eff : null, es = e!=null ? clamp((e-75)/15*100, 0, 100) : null;
+    const wq = q!=null ? .25 : 0, we = es!=null ? .15 : 0, mix = (.6*s + wq*(q||0) + we*(es||0))/(.6+wq+we); ws+=.3; ss+=.3*mix;
+    if(q!=null) parts.push([q>=75?"g":q>=50?"y":"r", `${L("Sleep quality","Schlafqualität")} ${q}`]); if(e!=null) parts.push([e>=85?"g":e>=75?"y":"r", `${L("Sleep efficiency","Schlafeffizienz")} ${Math.round(e)} %`]); parts.push([s>=88?"g":s>=75?"y":"r", `Slept ${dur(sm)}`]); }
   let score = ws ? ss/ws : null;
   if(lg.feel){ const f = [15,35,55,75,90][lg.feel-1]; score = score==null ? f : score + (lg.feel-3)*6; parts.push([lg.feel>=3?"g":lg.feel===2?"y":"r", ["Feeling wrecked","Feeling flat","Feeling normal","Feeling good","Feeling great"][lg.feel-1]]); }
   const d = dayFromPlan(date);

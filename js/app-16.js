@@ -146,3 +146,22 @@ function rehaSheet(){
   });
 }
 document.addEventListener("click", e=>{ if(e.target.closest("#rehaCard")) rehaSheet(); });
+
+/* ---- Gait (Oti, 22.12.2026): walking asymmetry and double support from the Muse morning file, one value per day ----
+   Baseline = days before the injury. The iPhone only measures with the phone in the pocket on flat ground, and it does not say which foot. */
+function gaitSeries(f){ return Object.entries(health.days).filter(([,v])=>v.gait && v.gait[f]!=null).map(([k,v])=>[k, v.gait[f]]).sort((a,b)=>a[0]<b[0]?-1:1).slice(-60); }
+function gaitChart(P, base, name){
+  const W = 300, H = 92, x0 = fromKey(P[0][0]), end = fromKey(coachToday()), span = Math.max(7, Math.round((end-x0)/864e5)), X = k => 6 + Math.round((fromKey(k)-x0)/864e5)/span*(W-12);
+  const vs = P.map(p=>p[1]).concat(base!=null?[base]:[]), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max(1,(hi-lo)*.2), Y = v => 8 + (hi+pad-v)/(hi-lo+2*pad)*(H-16);
+  const d = P.map((p,i)=>`${i && Math.round((fromKey(p[0])-fromKey(P[i-1][0]))/864e5)<=2 ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(""), ij = REHA.injury >= P[0][0] ? X(REHA.injury) : null;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)}">${ij!=null?`<line x1="${ij}" x2="${ij}" y1="0" y2="${H}" stroke="var(--reha)" stroke-width="1.5" stroke-dasharray="3 4"/>`:""}${base!=null?`<line x1="0" x2="${W}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 4"/>`:""}<path d="${d}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round"/>${P.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${p[0]>REHA.injury?"var(--reha)":"var(--muted)"}"/>`).join("")}</svg>`;
+}
+function gaitHtml(){
+  const pc = v => { const s = v.toFixed(1); return (LANG==="de" ? s.replace(".",",") : s)+" %"; }, day = k => fromKey(k).toLocaleDateString(RL("en-GB","de-DE"),{day:"numeric",month:"short"});
+  const S = [["as",RL("Asymmetry","Asymmetrie")],["ds",RL("Both feet on the ground","Beide Füße am Boden")]].map(([f,n])=>({n, P:gaitSeries(f)})).filter(s=>s.P.length);
+  if(!S.length) return "";
+  let gap = false;
+  const rows = S.map(({n,P})=>{ const pre = P.filter(p=>p[0]<REHA.injury).slice(-14).map(p=>p[1]), base = pre.length>=3 ? mean(pre) : null, post = P.filter(p=>p[0]>REHA.injury).pop(); if(!post) gap = true;
+    return `<div class="gaitr"><div class="gaith"><span>${n}</span><b>${post?pc(post[1]):"–"}</b></div><div class="gaits"><span>${base!=null?RL(`before the injury ${pc(base)}`,`vor der Verletzung ${pc(base)}`):""}</span><span>${post?day(post[0]):RL("no value yet","noch kein Wert")}</span></div>${gaitChart(P,base,n)}</div>`; }).join("");
+  return `<div class="sech"><h3>${RL("Gait","Gangbild")}</h3></div>${rows}${gap?`<p class="small muted">${RL("Your iPhone measures this only in your trouser pocket on flat ground.","Dein iPhone misst das nur in der Hosentasche und auf ebenem Boden.")}</p>`:""}`;
+}

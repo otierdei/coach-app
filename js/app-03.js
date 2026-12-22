@@ -112,7 +112,7 @@ function openNight(k){
   const v = health.days[k]; if(!v) return;
   const st = stagesOf(v), g = nightGrade(k), B = baselines(fromKey(k)), cell = (b,s)=>`<div><b>${b}</b><span>${s}</span></div>`;
   let body = `<div class="row"><span class="chip ${g.c}"><span class="dot"></span>${g.t}</span><span class="small muted mono">${fmt(v.onset)} to ${fmt(v.wakeAt)}</span></div>
-    <div class="kv">${cell(dur(v.sleepMin||0), "asleep")}${cell(v.hrv?Math.round(v.hrv)+" ms":"–", `HRV${B.hrv?` · normal ${Math.round(B.hrv)}`:""}`)}${cell(v.rhr?v.rhr+" bpm":"–", `resting pulse${B.rhr?` · normal ${Math.round(B.rhr)}`:""}`)}${cell(v.hrn?v.hrn+" bpm":"–", "lowest night pulse")}</div>`;
+    <div class="kv">${cell(dur(v.sleepMin||0), "asleep")}${cell(v.hrv?Math.round(v.hrv)+" ms":"–", `HRV${B.hrv?` · normal ${Math.round(B.hrv)}`:""}`)}${cell(v.rhr?v.rhr+" bpm":"–", `resting pulse${B.rhr?` · normal ${Math.round(B.rhr)}`:""}`)}${cell(v.hrn?v.hrn+" bpm":"–", "lowest night pulse")}${v.sq!=null?cell(v.sq, L("quality of 100","Qualität von 100")):""}${v.eff!=null?cell(Math.round(v.eff)+" %", L(`efficiency${v.wakes!=null?` · awake ${v.wakes}×`:""}`,`Effizienz${v.wakes!=null?` · ${v.wakes}× wach`:""}`)):""}</div>`;
   if(st){ const tot = st.deep+st.rem+st.light+st.awake, p = x => Math.round(x/tot*100)+"%";
     body += `<div style="display:grid;gap:8px"><div class="eyebrow">Sleep zones</div>${stageBar(st,true)}${SLEGEND()}
       <div class="kv">${cell(dur(st.deep), `deep · ${p(st.deep)}`)}${cell(dur(st.rem), `REM · ${p(st.rem)}`)}${cell(dur(Math.round(st.light)), `light · ${p(st.light)}${st.est?" (estimated)":""}`)}${cell(st.awake?dur(st.awake):"–", "awake")}</div></div>`; }

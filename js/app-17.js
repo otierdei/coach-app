@@ -50,6 +50,7 @@ function tvSleepHtml(D){
   const lg = D.st ? [["deep",L("Deep","Tief")],["rem","REM"],["light",L("Light","Leicht")],["awake",L("Awake","Wach")]].map(([q,n])=>`<div><i style="background:var(--s-${q})"></i><span>${n}</span><b>${tvHm(D.st[q])}</b></div>`).join("") : "";
   return `<div class="tvsl">${tvRing(184,23,stParts(D),D.sm?tvHm(D.sm):"–",44)}<div class="tvleg">${lg}</div></div>
     <h2>${t}</h2><p class="tvp">${on!=null?L(`Asleep at ${fmt(on)}. `,`Eingeschlafen um ${fmt(on)}. `):""}${L(`Lights out tonight at ${fmt(D.d.bed.bed)}.`,`Heute Licht aus um ${fmt(D.d.bed.bed)}.`)}</p>
+    ${D.h.sq!=null || D.h.eff!=null ? `<div class="tvstats">${[[L("Quality","Qualität"),D.h.sq,L("of 100","von 100")],[L("Efficiency","Effizienz"),D.h.eff!=null?Math.round(D.h.eff)+" %":null,L("of the time in bed","der Zeit im Bett")],[L("Woke up","Aufgewacht"),D.h.wakes!=null?D.h.wakes+"×":null,D.h.nap?L(`${D.h.nap} min nap`,`${D.h.nap} min Nap`):L("in the night","in der Nacht")]].filter(x=>x[1]!=null).map(([n,x,s])=>`<div><span>${n}</span><b>${x}</b><span>${s}</span></div>`).join("")}</div>` : ""}
     <div class="tvax"><span>${L("7 nights","7 Nächte")}</span><span style="color:var(--sleep)">${L("Goal","Ziel")} ${fmt(D.d.bed.bed)}</span></div>
     <div class="tvnights" role="img" aria-label="${L("Sleep times of the last seven nights","Schlafzeiten der letzten sieben Nächte")}"><u style="top:${y(bed)}px"></u>${nights.map((n,i)=>`<span>${n.a!=null&&n.b!=null?`<i class="${i===6?"on":""}" style="top:${y(n.a)}px;height:${Math.max(8,y(n.b)-y(n.a))}px"></i>`:""}</span>`).join("")}</div>
     <div class="tvdays">${nights.map(n=>`<span>${n.dt.toLocaleDateString(L("en-GB","de-DE"),{weekday:"short"}).replace(".","")}</span>`).join("")}</div>`;
@@ -73,6 +74,7 @@ function tvLayout(){
   v.prepend(pills);
   if(tv==="rec") pills.after(el("tvhero","rec",tvRecHtml(D))); else if(tv==="sleep") pills.after(el("tvhero","sleep",tvSleepHtml(D))); else if(tv==="prot") pills.after(el("tvhero","prot",tvProtHtml(D)));
   hd.after(tiles);
+  if(D.p){ const g = gaitHtml(); if(g) v.append(el("card gaitc","train",g)); }
   if(D.crea) tiles.after(el("tvline","home",`<button type="button" data-tv-crea><span class="tvo" aria-hidden="true"></span><span>${L("Creatine 5 g","Kreatin 5 g")}</span></button>`));
   v.append(el("tvline","home",`<button type="button" data-tv-go="more"><span>${L("Calendar and more","Kalender und mehr")}</span><em aria-hidden="true">›</em></button>`));
 }

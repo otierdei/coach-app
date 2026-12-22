@@ -15,6 +15,7 @@ const GL_AREAS = {
     {id:"hrn", re:/^(Night pulse|Nachtpuls)/, n:L("Night pulse","Nachtpuls"), up:"trends", f:"hrn", u:""},
     {id:"rr", re:/^(Breathing rate|Atemfrequenz)/, n:L("Breathing at night","Atmung nachts"), up:"trends", f:"rr", u:"", d:1},
     {id:"strain", re:/^(Strain|Belastung)/, n:L("Strain","Belastung"), up:"trends"},
+    {id:"gait", re:/^(Gait|Gangbild)/, n:L("Gait","Gangbild"), up:"trends"},
     {id:"kcal", re:/^(Active calories|Aktive Kalorien)/, n:L("Active calories","Aktive Kalorien"), up:"trends", f:"kcal", u:" kcal"},
     {id:"weight", re:/^(Weight|Gewicht)/, n:L("Weight","Gewicht"), up:"trends", f:"weight", u:" kg", d:1}],
   sleep: () => [
@@ -54,7 +55,7 @@ function glView(key){
 function glGo(key, id){ gl[key] = id; if(tab!==key) switchTab(key); else { render(); window.scrollTo(0,0); } $(`#v-${key} [data-gl-back], #v-${key} [data-gl-go]`)?.focus({preventScroll:true}); }
 function glSafe(key){ try{ glView(key); }catch(e){ console.error(e); const v = $("#v-"+key); v.querySelectorAll(".glx").forEach(x=>x.remove()); v.querySelectorAll(":scope > .card").forEach(c=>{ c.style.display = ""; }); } }
 { const rp = renderProgress, rs = renderSleep;
-  renderProgress = function(){ rp(); glSafe("progress"); }; renderSleep = function(){ rs(); glSafe("sleep"); };
+  renderProgress = function(){ rp(); try{ const g = gaitHtml(); if(g) $("#v-progress").insertAdjacentHTML("beforeend", `<div class="card gaitc">${g}</div>`); }catch(e){ console.error(e); } glSafe("progress"); }; renderSleep = function(){ rs(); glSafe("sleep"); };
 }
 document.addEventListener("click", e=>{ const q = s => e.target.closest?.(s), key = tab;
   if(q('nav.tabs button[data-tab="fitness"]')){ gl.progress = gl.sleep = "home"; fitSub = "progress"; return; }

@@ -260,16 +260,34 @@ function museToWorkouts(j){
 /* Muse morning file muse-health-JJJJ-MM-TT.json (Oti 22.12.2026): written 07:45, replaced later (08:00, 08:30, 09:30, 11:00) once sleep has synced.
    A value counts as missing when its name is in "fehlt" or it is null, never as 0. Muse only fills gaps, the shortcut always wins:
    day.muse lists the fields that came from Muse, so the shortcut (mergeAgg, raw stages) or a newer Muse file may replace them.
-   Steps and calories are not used (the file does not say which day they belong to); pulse and weight are left out by Muse on purpose. */
+   Steps, calories and "gehen" are values of the day before (Oti 22.12.2026), see museYesterday(). Pulse and weight are left out by Muse on purpose.
+   schlaf.gesamtdauer_minuten changed its meaning on 22.12.2026, so the length of the night is the sum of its stages, awake included, like the shortcut. */
 const isMuseHealth = j => !!j && /^\d{4}-\d{2}-\d{2}$/.test(j.datum||"") && (Array.isArray(j.fehlt) || "schlaf" in j);
+// reads "hrv" or "gehen.asymmetrie_prozent"; missing (null or named in "fehlt", also through its parent) gives null, a real 0 stays 0
+function museVal(j){
+  const miss = new Set((j.fehlt||[]).map(x=>String(x).toLowerCase()));
+  return (path, lo, hi) => { const ps = path.split("."); let v = j;
+    for(let i=0;i<ps.length;i++){ if(miss.has(ps.slice(0,i+1).join(".")) || v==null) return null; v = v[ps[i]]; }
+    if(v==null || v==="" || typeof v==="object") return null; const n = Number(v); return n>=lo && n<=hi ? n : null; };
+}
+function museYesterday(j){
+  const val = museVal(j), g = {}, o = {}, r = (x, d) => Math.round(x*10**d)/10**d;
+  for(const [k,q,lo,hi,d] of [["as","asymmetrie_prozent",0,100,1],["ds","doppelstuetz_prozent",1,100,1],["v","geschwindigkeit_m_pro_s",.1,4,2],["sl","schrittlaenge_m",.1,2,2],["m","distanz_m",0,2e5,0],["fl","stockwerke",0,500,0]]){ const x = val("gehen."+q, lo, hi); if(x!=null) g[k] = r(x,d); }
+  if(Object.keys(g).length) o.gait = g;
+  const st = val("schritte",0,2e5), kc = val("aktive_kalorien",1,6000); if(st!=null) o.steps = Math.round(st); if(kc!=null) o.kcal = Math.round(kc);
+  return o;
+}
 function museToDay(j){
-  const miss = new Set((j.fehlt||[]).map(x=>String(x).toLowerCase())), o = {};
-  const val = (k, lo, hi) => { const v = j[k]; if(miss.has(k) || v==null || v==="") return null; const n = Number(v); return n>=lo && n<=hi ? n : null; };
+  const miss = new Set((j.fehlt||[]).map(x=>String(x).toLowerCase())), o = {}, val = museVal(j);
   const s = miss.has("schlaf") ? null : j.schlaf, at = v => String(v||"").match(/^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}):(\d{2})/);
   if(s){ const a = at(s.einschlafen), b = at(s.aufwachen), min = Number(s.gesamtdauer_minuten);
     if(a && b && b[1]===j.datum && min>=90 && min<16*60){ // only a night that ends on the day of the file
       Object.assign(o, {sleepMin:Math.round(min), onset:+a[2]*60 + +a[3], wakeAt:+b[2]*60 + +b[3]});
-      const p = s.phasen_minuten||{}; if(Number(p.tief)>0 || Number(p.rem)>0) for(const [k,q] of [["deep","tief"],["rem","rem"],["light","kern"],["awake","wach"]]) if(p[q]!=null && isFinite(p[q])) o[k] = Math.round(Number(p[q])); } }
+      const p = s.phasen_minuten||{}; if(Number(p.tief)>0 || Number(p.rem)>0) for(const [k,q] of [["deep","tief"],["rem","rem"],["light","kern"],["awake","wach"]]) if(p[q]!=null && isFinite(p[q])) o[k] = Math.round(Number(p[q]));
+      if(o.deep!=null && o.rem!=null && o.light!=null) o.sleepMin = Math.round(["tief","rem","kern","wach"].reduce((n,q)=>n+(Number(p[q])||0), 0));
+      const q = val("schlaf.qualitaet",0,100), e = val("schlaf.effizienz_prozent",1,100), w = val("schlaf.aufwachungen",0,200);
+      if(q!=null) o.sq = Math.round(q); if(e!=null) o.eff = Math.round(e*10)/10; if(w!=null) o.wakes = Math.round(w); } }
+  const nap = val("mittagsschlaf.dauer_minuten",5,300); if(nap!=null) o.nap = Math.round(nap);
   const hrv = val("hrv",1,299), rr = val("atemfrequenz",6,35), vo2 = val("vo2max",20,90);
   if(hrv!=null) o.hrv = Math.round(hrv); if(rr!=null) o.rr = Math.round(rr*10)/10; if(vo2!=null) o.vo2 = Math.round(vo2*10)/10;
   return o;
@@ -280,8 +298,10 @@ function mergeMuseDay(k, o){
   const put = fs => { for(const f of fs) if(o[f]!=null){ if(out[f]!==o[f]) n++; out[f] = o[f]; mine.add(f); } };
   if(free("sleepMin")) put(MUSE_NIGHT);
   if(!(cur.deep>0) || mine.has("deep")) put(MUSE_STAGES);
-  put(["hrv","rr","vo2"].filter(free));
-  if(n) health.days[k] = {...out, muse:[...mine]};
+  put(["hrv","rr","vo2","steps","kcal"].filter(free));
+  for(const f of ["sq","eff","wakes","nap"]) if(o[f]!=null && out[f]!==o[f]){ out[f] = o[f]; n++; }   // only Muse has these
+  if(o.gait){ const g = {...(cur.gait||{}), ...o.gait}; if(JSON.stringify(g)!==JSON.stringify(cur.gait)){ out.gait = g; n++; } }
+  if(n) { delete out.muse; health.days[k] = mine.size ? {...out, muse:[...mine]} : out; }
   return n;
 }
 // a value from the shortcut replaces the Muse value and its mark
@@ -312,13 +332,15 @@ async function syncDrive(manual){
     const since = new Date(Date.now()-5*864e5).toISOString().slice(0,19)+"Z";
     const q = query => mcp.callTool(DRIVE_SERVER, "search_files", {query, pageSize:25, excludeContentSnippets:true}, {cache:false}).then(r=>(r.payload||{}).files||[]).catch(()=>[]);
     let found = await q(`title contains 'health' and modifiedTime > '${since}'`);
+    found = found.concat(await q(`title contains 'muse-health' and modifiedTime > '${since}'`));   // own query: the others stop at 25 files
     const folders = (await q(`title = 'Oti Health' and mimeType = 'application/vnd.google-apps.folder'`));
     for(const fo of folders) found = found.concat(await q(`parentId = '${fo.id}' and modifiedTime > '${since}'`));
     const inFolder = new Set(); folders.forEach(fo=>found.forEach(f=>{ if(f.parentId===fo.id) inFolder.add(f.id); }));
     const seenIds = new Set();
     const files = found.filter(f=>{ if(seenIds.has(f.id)) return false; seenIds.add(f.id); const t=f.title||""; const typeOk = /\.(txt|json)$/i.test(t) || /json|text\/plain/.test(f.mimeType||""); return typeOk && !/health-raw/i.test(t) && (/health/i.test(t) || inFolder.has(f.id)); }).sort((a,b)=>a.modifiedTime<b.modifiedTime?1:-1);
     const isMuseFile = f => /^muse-(workouts|health)/i.test(f.title||"");
-    const todo = files.filter(f=>manual || (isMuseFile(f) ? health.museSeen?.[f.id] : health.driveSeen?.[f.id])!==f.modifiedTime).slice(0,8);
+    const seenAs = f => f.modifiedTime + (/^muse-health/i.test(f.title||"") ? "#2" : "");   // #2: read once more after the format change of 22.12.2026
+    const todo = files.filter(f=>manual || (isMuseFile(f) ? health.museSeen?.[f.id]!==seenAs(f) : health.driveSeen?.[f.id]!==f.modifiedTime)).slice(0,8);
     if(!files.length){ driveState = {status:"empty", msg:"No health files in Google Drive from the last 5 days. Open WhatsApp once so the Shortcuts automation runs, then tap Sync now."}; return; }
     if(!todo.length){ driveState = {status:"ok", msg:`Up to date. Newest file: ${files[0].title}`}; return; }
     const A = newAgg(cutoff), watchWorkouts = [], museWorkouts = [], museDays = [];
@@ -326,10 +348,10 @@ async function syncDrive(manual){
       const res = await mcp.callTool(DRIVE_SERVER, "download_file_content", {fileId:f.id}, {cache:false});
       const txt = decodeDrive(res.payload ?? res.content?.[0]?.text);
       if(txt.trim().startsWith("{")){ const j = JSON.parse(txt); if(j.kind==="oti-workouts"){ watchWorkouts.push(...(j.workouts||[])); if(j.pai && j.date){ health.days[j.date] = {...(health.days[j.date]||{}), pai:j.pai.total, paiB:[j.pai.low, j.pai.mod, j.pai.high], paiMin:j.pai.minutes||null}; } } else if(isMuseHealth(j)){ museDays.push(j); museWorkouts.push(...museToWorkouts({workouts:(j.trainings||[]).map(w=>({start:w.start, type:w.art, duration_minutes:w.dauer_minuten, calories:w.kalorien}))})); } else if(isMuseWorkouts(j)) museWorkouts.push(...museToWorkouts(j)); else parseHAE(j, A); } else parseShortcutTxt(txt, A);
-      health.driveSeen = health.driveSeen||{}; health.driveSeen[f.id] = f.modifiedTime; if(isMuseFile(f)){ health.museSeen = health.museSeen||{}; health.museSeen[f.id] = f.modifiedTime; }
+      health.driveSeen = health.driveSeen||{}; health.driveSeen[f.id] = f.modifiedTime; if(isMuseFile(f)){ health.museSeen = health.museSeen||{}; health.museSeen[f.id] = seenAs(f); }
     }
     const ids = Object.keys(health.driveSeen); if(ids.length>60) for(const id of ids.slice(0, ids.length-60)) delete health.driveSeen[id];
-    const n0 = mergeAgg(A, cutoff), nd = museDays.filter(j=>j.datum>=cutoff && mergeMuseDay(j.datum, museToDay(j))).length, n = n0 + nd, nw = mergeWatchWorkouts(watchWorkouts), nm = mergeMuseWorkouts(museWorkouts);
+    const n0 = mergeAgg(A, cutoff), nd = museDays.filter(j=>j.datum>=cutoff && mergeMuseDay(j.datum, museToDay(j)) + mergeMuseDay(dateKey(addDays(fromKey(j.datum),-1)), museYesterday(j))).length, n = n0 + nd, nw = mergeWatchWorkouts(watchWorkouts), nm = mergeMuseWorkouts(museWorkouts);
     { const ms = Object.keys(health.museSeen||{}); if(ms.length>30) for(const id of ms.slice(0, ms.length-30)) delete health.museSeen[id]; }
     await saveDoc("health", health); if(watchWorkouts.length || nm) await saveDoc("log", logData);
     if(nw || nm || nd){ planCache.clear(); writeSchedule(true); }

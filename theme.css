@@ -1188,3 +1188,9 @@ main .view :is(.lrow,.wrow,.pcard,.song) :is(.t,.top b){font-size:17px;font-weig
 #v-tasks .tk-row .chip{color:var(--muted)}#v-tasks .tk-row .chip.od{color:var(--reha)}
 #v-progress .kv:has(> div:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}#v-progress .kv:has(> div:nth-child(3):last-child) > div{padding:0 0 0 14px;border-left:1px solid var(--line)}#v-progress .kv:has(> div:nth-child(3):last-child) > div:first-child{padding-left:0;border-left:0}
 @media (max-width:899px){#v-week .spread:has(> .wkhb){flex-wrap:wrap!important;gap:12px}#v-week .spread:has(> .wkhb) > div:first-child{flex:1 0 100%}#v-week .wkhb{width:100%;justify-content:flex-end}#v-week .wkhb #wkMic{order:3}#v-week .wkhb #wkAdd{order:4}#v-week .wkhb #wkPrev{order:1}#v-week .wkhb #wkNext{order:2;margin-right:auto}}
+
+/* ===== Gait card in rehab and trends (Oti 22.12.2026, js/app-16.js) ===== */
+.gaitc{display:grid;gap:18px}.gaitr{display:grid;gap:4px}.gaitr+.gaitr{border-top:1px solid var(--line);padding-top:16px}
+.gaith,.gaits{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.gaith span{font-size:17px}.gaith b{font-size:22px;font-weight:700}.gaits{font-size:15px;color:var(--muted)}
+.gaitr svg{display:block;width:100%;max-width:560px;height:auto;margin-top:6px}
+.tvstats div{align-content:start}
