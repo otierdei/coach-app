@@ -1,5 +1,5 @@
 /* offline shell plus push. API answers are never cached. */
-const V = "vital-1", SHELL = ["./", "app.css?v=1", "app.js?v=1", "icons/icon-192.png"];
+const V = "vital-2", SHELL = ["./", "app.css?v=1", "app.js?v=1", "icons/icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => { const u = new URL(e.request.url); if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api/")) return;
