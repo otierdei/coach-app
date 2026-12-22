@@ -119,6 +119,22 @@ function switchTab(t){
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click", ()=>switchTab(b.dataset.tab)));
 $("#gearBtn").addEventListener("click", ()=>switchTab(tab==="setup" ? "today" : "setup"));
+/* Last night still missing? Look again after each Muse recheck (08:00, 08:30, 09:30, last 11:00) while the app is open or when it comes back.
+   After the last one only every 30 min, for a late shortcut. As soon as sleep and its stages are there, this stops. */
+const NIGHT_SLOTS = [470, 485, 515, 575, 665]; // 07:50, 08:05, 08:35, 09:35, 11:05
+let nightCheckedAt = 0, nightBusy = false;
+function nightDue(now = new Date()){
+  const d = health.days[dateKey(now)]; if(d?.sleepMin && d.deep>0) return false;
+  const m = now.getHours()*60 + now.getMinutes(), mid = new Date(now).setHours(0,0,0,0), last = NIGHT_SLOTS.filter(s=>s<=m).pop(); if(last==null) return false;
+  return nightCheckedAt < mid + last*6e4 || (m > NIGHT_SLOTS.at(-1) && now - nightCheckedAt > 30*6e4);
+}
+async function nightCheck(){
+  if(document.hidden || nightBusy || !mcp || !db || !nightDue() || (typeof trainOpen!=="undefined" && trainOpen) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"")) return;
+  nightBusy = true; nightCheckedAt = Date.now();
+  try{ await syncHealthCalendar(); await syncDrive(false); await syncSleepStages(); planCache.clear(); render(); }catch(e){} finally{ nightBusy = false; }
+}
+setInterval(nightCheck, 60000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(nightCheck, 2500); });
 document.addEventListener("visibilitychange", async ()=>{ if(document.hidden || !db) return; try{ await loadDocs(); if(autoTop3()) saveTasks(); planCache.clear(); render(); }catch(e){} });
 (async function boot(){
   try{ const t = sessionStorage.getItem("ohc-tab"); if(t) tab = t; }catch(e){}
@@ -133,6 +149,7 @@ document.addEventListener("visibilitychange", async ()=>{ if(document.hidden || 
   ctSync(true);
   switchTab(tab);
   writeSchedule(false);
+  nightCheckedAt = Date.now();
   syncHealthCalendar().then(()=>syncDrive(false)).then(()=>syncSleepStages()).then(()=>{
     // data from the Shortcut can land a few seconds after the app opens: look again after 20 s and 60 s
     // also picks up workouts of today when the Shortcut ran in the afternoon
