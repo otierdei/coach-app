@@ -1126,3 +1126,49 @@ body:has(#v-today.tvon[data-tv]:not([data-tv=home]):not([hidden])) header.top{di
 body:has(#v-today.tvon:not([hidden])) header.top #syncPill:not(.y){display:none}
 #v-today.tvon > .ntc .ntmore{padding:10px 0;font-size:15px;color:var(--muted)}#v-today.tvon > .ntc .bhero.bnight{display:grid;padding:16px 0;background:transparent}
 #v-today.tvon > .calmhd{order:-3}#v-today.tvon > .tvtiles{order:-2}#v-today.tvon > .ntc{order:1}#v-today.tvon > .tvline:last-child{order:2}#v-today.tvon > .tvpills{order:-3}#v-today.tvon > .tvhero{order:-2}
+
+/* ===== Headings one step bigger, one typeface everywhere (Oti 22.12.2026: "ganz viele Überschriften zu klein", Life fonts). Last layer.
+   Page title 34, sheet title 30, block heading 22, exercise 22, row title 17, small label 15. Life keeps its paper colours. */
+main .view h2,#v-life .ptw h2{font-size:34px!important;line-height:1.1!important;font-weight:700!important}
+#v-today .tvhero h2{font-size:32px!important}
+main .view .eyebrow,.ptw .pw-eye,#v-train .eyebrow,#sheet .eyebrow{font-size:15px!important;letter-spacing:0!important;text-transform:none!important;font-weight:500}
+main .view:not(#v-life) .sech h3,main .view:not(#v-life) .card>.spread>h3,main .view:not(#v-life) .card>h3,main .view .card>.spread>div>h3,main .view:not(#v-life) details.tk-area>summary>span:first-child,main .view details.card>summary,#v-life .sech h3,#v-life details.lmore>summary>span{font:700 22px/1.2 var(--display)!important;letter-spacing:-.018em!important;text-transform:none!important;color:var(--ink)!important}
+#v-life .sech h3,#v-life details.lmore>summary>span{color:var(--pw-ink,var(--ink))!important}
+#v-life details.lmore>summary>span>small{padding-left:0;font:400 15px/1.35 var(--body)!important;margin-top:2px}
+#v-life .sech h3::before,#v-life details.lmore>summary>span::before{display:none!important}
+.sech{flex-wrap:wrap;row-gap:2px}
+main .view :is(.lrow,.wrow,.pcard,.song) :is(.t,.top b){font-size:17px;font-weight:600}
+.tk-subh,.rirt{font-size:17px!important}
+#v-today.tvon[data-tv=home] > [data-tkcard]:not(:has(.list)) > .spread h3{font:400 17px/1.3 var(--body)!important}
+/* week: the session of a day reads as a heading */
+#v-week .wkday>summary{font-size:17px}
+/* training and the exercise sheet */
+#v-train .trhead h2{font-size:24px;line-height:1.15;font-weight:700;text-wrap:balance}
+#v-train .block .bn{font:700 22px/1.2 var(--display);letter-spacing:-.018em}
+#v-train .block .bd{font-size:15px;line-height:1.4}
+#v-train .trmeta span{font-size:15px;letter-spacing:0;text-transform:none}
+#v-train details>summary,#v-train .rirq{font-size:17px}
+#sheet h2{font-size:30px!important;line-height:1.12!important;font-weight:700!important;text-wrap:balance}
+#sheet h3{font-size:22px;line-height:1.2;font-weight:700}
+.fighow h4{font:700 22px/1.2 var(--display)!important}
+.figmus{font-size:17px}.figcues{font-size:17px;line-height:1.45}.figerr,.figerr b{font-size:16px;line-height:1.45}
+/* Life in the same typeface as the rest of the app */
+.ptw{--pw-font:var(--body)}
+.ptw,.ptw :is(h2,h3,button,textarea,input,select,q,blockquote,.quote){font-family:var(--body)!important;font-style:normal}
+.ptw .pw-goal .g{font:700 26px/1.2 var(--display);letter-spacing:-.02em}
+.ptw .pw-goal .i{font:400 17px/1.45 var(--body);font-style:normal}
+.ptw .pw-tick{font-size:18px}.ptw .pw-tick .t small{font-size:15px!important;line-height:1.35;margin-top:2px}
+.ptw details.pw-row>summary .rh,.ptw .pw-acc>summary{font-size:18px;font-weight:600}
+.ptw .pw-acc>summary small,.ptw details.pw-row>summary .rn{font-size:15px!important;font-weight:400}
+.ptw details.pw-prac>summary .pn{font-size:16px}
+.ptw .pw-sub{font-size:16px}.ptw .pw-sub[style*="font-size:12"]{font-size:15px!important}
+.ptw .pw-verse q{font-size:18px;line-height:1.45}.ptw .pw-verse .ref{font-size:15px!important}
+/* thought of the day */
+.dayq{gap:10px!important;padding:20px!important}
+.dayq p{margin:0}.dayq .dq{font:600 21px/1.32 var(--display);letter-spacing:-.012em;text-wrap:pretty}
+.dayq .dqa{font-size:17px;line-height:1.4}.dayq .dqs{font-size:15px;color:var(--muted)}
+#v-life .dayq{background:var(--pw-card);color:var(--pw-ink);border-radius:26px}#v-life .dayq .dqs{color:var(--pw-ink2)}
+#v-train .block .bh{flex-wrap:nowrap}#v-train .block .bh>.bn,#v-train .block .bh>:first-child{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+@media (max-width:359px){#v-train .block .bh{flex-wrap:wrap}#v-train .block .bh>:first-child{flex-basis:100%}}
+#v-week .wkday>summary :is(.t,b,strong,span){white-space:normal!important}
+#v-life details.lmore>summary{padding:14px 0}

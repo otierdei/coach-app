@@ -171,6 +171,7 @@ function spiritHtml(){
   let h = `<div style="display:grid;gap:2px"><span class="pw-eye">${L("Rule of Life","Rule of Life")}</span><h2>${L("Life","Leben")}</h2></div>`;
   h += `<div class="pw-goalrow"><div class="pw-goal"><div class="g">${L("Prioritizing and making choices based on what God put me on earth to do.","Prioritäten und Entscheidungen danach ausrichten, wozu Gott mich auf die Erde gestellt hat.")}</div>
     <div class="i">${L(`Focus until ${fmtDate(FOCUS_UNTIL,{day:"numeric",month:"long"})}. Measured by: calmer under stress, unhurried, Sabbath kept. Still watching: less irritable.`,`Fokus bis ${fmtDate(FOCUS_UNTIL,{day:"numeric",month:"long"})}. Woran ich es merke: ruhiger unter Stress, unhastig, Sabbat gehalten. Weiter im Blick: weniger gereizt.`)}</div></div></div>`;
+  if(typeof impulseCard==="function") h += impulseCard();
 
   // today
   const items = [];

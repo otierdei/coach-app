@@ -286,8 +286,8 @@ const IMPULSES = [
 function impulseCard(){
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset()*60000) / 86400000);
   const [who, book, en, de, aEn, aDe] = IMPULSES[day % IMPULSES.length];
-  // 23.10.2026: one quiet row that opens on tap, so the list comes first
-  return `<details class="tk-impd tk-imp"><summary><span class="ey">${L("Impulse","Impuls")}</span><span class="tx">${L(en,de)}</span></summary><div><p style="font-weight:600;font-size:16px;line-height:1.4">${L(en,de)}</p><p class="small"><b>${L("Today","Heute")}:</b> ${L(aEn,aDe)}</p><p class="small muted">${esc(who)} · ${L(`idea from "${book}", in our words`,`Gedanke aus "${book}", sinngemäß`)}</p></div></details>`;
+  // 22.12.2026 (Oti missed it): open and readable again, on Tasks and on Life
+  return `<div class="card tk-imp dayq"><p class="dq">${L(en,de)}</p><p class="dqa"><b>${L("Today","Heute")}:</b> ${L(aEn,aDe)}</p><p class="dqs">${esc(who)}, ${esc(book)} · ${L("in our words","sinngemäß")}</p></div>`;
 }
 
 /* ----- views ----- */

@@ -455,7 +455,7 @@ function renderToday(){
     const cur = Math.min(segs.length, segs.filter(x=>x==="d").length + 1);
     $("#v-train").innerHTML = `<div class="tin"><div class="trhead"><button type="button" class="rbtn" id="trBack" aria-label="${L("Back to Today","Zurück zu Heute")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${esc(s.def.name)}</h2><span></span></div>
       <div class="trseg" aria-hidden="true">${segs.map(x=>`<i class="${x}"></i>`).join("")}</div>
-      <div class="trmeta"><div><span>TIME</span><b>${fmt(s.start)}</b></div><div><span>${L("EXERCISE","ÜBUNG")}</span><b>${cur}/${segs.length}</b></div></div>
+      <div class="trmeta"><div><span>${L("Time","Zeit")}</span><b>${fmt(s.start)}</b></div><div><span>${L("Exercise","Übung")}</span><b>${cur}/${segs.length}</b></div></div>
       ${th}</div>
       <div class="trfoot"><button type="button" id="trDone">${isDone(k,s.def)? L("Done · back to Today","Fertig · zurück zu Heute") : L("Back to Today","Zurück zu Heute")}</button></div>`;
   } else $("#v-train").innerHTML = `<div class="tin"><div class="trhead"><button type="button" class="rbtn" id="trBack" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${L("Training","Training")}</h2><span></span></div><div class="card">${th}</div></div>`;
