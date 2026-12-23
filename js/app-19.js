@@ -86,7 +86,18 @@ function finvWeg(D, w){     // reserve + costs of buying + own share + buffer
   const nk = w.preis*(0.065+(w.makler?0.0357:0)), ek = w.preis*(w.ek||0), need = w.monate*D.notgroschen.soll/6 + (w.nkKredit?0:nk) + ek + w.puffer, loan = w.preis-ek+(w.nkKredit?nk:0);
   return {need, loan, rate: loan*(w.zins+0.02)/12, when: finvWhen(D, need)};
 }
-const finvSorted = D => (D.plan||[]).slice().sort((a,b)=>(a.due||"9999") < (b.due||"9999") ? -1 : 1);
+/* Ticked steps (Oti, 23.12.2026): only id and date in log.finDone, so HQ can read them and no amount leaves the page.
+   A step with "task" shares its tick with that task. A monthly step is open again in the next month. */
+const finvId = p => p.id || p.t.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40);
+const finvTask = p => p.task && tasksDoc.tasks.find(t=>t.id===p.task);
+function finvDone(p){ const t = finvTask(p); if(t) return !!t.done; const d = logData.finDone?.[finvId(p)]; return !!d && (p.wann!=="monatlich" || d.slice(0,7)===dateKey(new Date()).slice(0,7)); }
+async function finvTick(id){
+  const p = (finv.data?.plan||[]).find(x=>finvId(x)===id); if(!p) return;
+  const on = !finvDone(p), t = finvTask(p);
+  logData.finDone = {...logData.finDone, [id]: on ? dateKey(new Date()) : ""}; bumpLog();
+  if(t){ await Promise.all([setDone(t, on), saveDoc("log", logData)]); finvDraw(); } else { finvDraw(); await saveDoc("log", logData); }
+}
+const finvSorted = D => (D.plan||[]).filter(p=>!finvDone(p)).sort((a,b)=>(a.due||"9999") < (b.due||"9999") ? -1 : 1);
 const finvArt = n => /Breite ETFs|Gold/.test(n) ? "k" : /Spekulativ|N26 Depot/.test(n) ? "x" : "s";
 const FINV_C = {s:"var(--accent)", k:"var(--muted)", x:"var(--reha)"};
 const finvRow = (n, v, c) => `<div class="finv-r"><span>${c?`<i style="background:${c}"></i>`:""}${n}</span><b>${v}</b></div>`;
@@ -105,7 +116,7 @@ const FINV_VIEWS = {
       ${prev?`<p class="finv-s finv-mid">${df>=0?"+":"−"}${finvEur(Math.abs(df))} ${L("since","seit")} ${finvDay(prev.d)}</p>`:""}
       <div>${finvRow(L("Safe","Sicher"), finvEur(D.sicher), FINV_C.s)}${finvRow(L("Broad funds and metals","Breite ETFs und Metalle"), finvEur(D.kern), FINV_C.k)}${finvRow(L("Speculative","Spekulativ"), finvEur(D.spek), FINV_C.x)}</div></section>
       ${nx?`<button type="button" class="card finv-next" data-finv-go="plan"><span class="finv-s">${L("Your next step","Dein nächster Schritt")}${nx.due?`, ${finvIn(nx.due)}`:""}</span><strong>${esc(nx.t)}</strong><em aria-hidden="true">›</em></button>`:""}
-      <div class="tvline gllist finv-rows">${D.plan?finvGo("plan", L("Plan","Fahrplan"), L(`${D.plan.length} steps`,`${D.plan.length} Schritte`)):""}
+      <div class="tvline gllist finv-rows">${D.plan?finvGo("plan", L("Plan","Fahrplan"), L(`${finvSorted(D).length} open`,`${finvSorted(D).length} offen`)):""}
       ${Z?finvGo("flat", L("First flat","Erste Wohnung"), `${Math.min(100,finvPct(D.sicher,Z.bedarf))} %`):""}
       ${A.length?finvGo("offers", L("Flats for sale","Angebote"), g?L(`${g} fits`,`${g} passt`):L("none fits","keins passt"), g?"var(--rec-g)":"var(--rec-y)"):""}
       ${N?finvGo("reserve", L("Emergency fund","Notgroschen"), `${dec(N.ist/(N.soll/6))} ${L("months","Monate")}`, N.ist>=N.soll?"var(--rec-g)":"var(--rec-y)"):""}
@@ -115,10 +126,12 @@ const FINV_VIEWS = {
   },
   plan(D){
     const P = finvSorted(D), G = [[L("Now","Jetzt"), P.filter(p=>p.due && finvDays(p.due)<=14)], [L("After that","Danach"), P.filter(p=>p.due && finvDays(p.due)>14)], [L("Ongoing","Laufend"), P.filter(p=>!p.due)]];
-    const step = p => `<li><details><summary><span>${esc(p.t)}<small${p.due&&finvDays(p.due)<0?' class="late"':""}>${p.due?finvIn(p.due):esc(p.wann||"")}</small></span></summary><p>${esc(p.d||"")}</p></details></li>`;
-    return `${G.filter(g=>g[1].length).map(g=>`<section class="card"><h3>${g[0]}</h3><ul class="finv-l1">${g[1].map(step).join("")}</ul></section>`).join("")}
+    const done = (D.plan||[]).filter(finvDone);
+    const step = p => `<li class="finv-st"><button type="button" role="checkbox" aria-checked="${finvDone(p)}" data-finv-tick="${esc(finvId(p))}" aria-label="${esc(p.t)}"><i aria-hidden="true"></i></button><details><summary><span>${esc(p.t)}<small${p.due&&finvDays(p.due)<0?' class="late"':""}>${p.due?finvIn(p.due):esc(p.wann||"")}</small></span></summary><p>${esc(p.d||"")}</p></details></li>`;
+    return `${G.filter(g=>g[1].length).map(g=>`<section class="card"><h3>${g[0]}</h3><ul class="finv-l1">${g[1].map(step).join("")}</ul></section>`).join("")}${G.some(g=>g[1].length)?"":`<section class="card"><h3>${L("All steps done","Alle Schritte erledigt")}</h3></section>`}
+      ${done.length?`<section class="card"><details class="finv-k"><summary><h3>${L("Done","Erledigt")}</h3><b>${done.length}</b></summary><ul class="finv-l1">${done.map(step).join("")}</ul></details></section>`:""}
       ${D.ziele?`<section class="card"><h3>${L("The road to your flat","Der Weg zur Wohnung")}</h3><ol class="finv-road"><li class="on"><b>${L("Today","Heute")}</b><span>${finvEur(D.sicher)} ${L("safe","sicher")}</span></li>${D.ziele.map(z=>{ const w = finvWhen(D, z.bedarf); return `<li${w.now?' class="on"':""}><b>${w.t}</b><span>${esc(z.n)}<small>${finvEur(z.bedarf)} ${L("needed","nötig")}</small></span></li>`; }).join("")}</ol><p class="finv-s">${L(`At ${finvEur(D.zufluss)} more safe money per month, as measured over 12 months.`,`Gerechnet mit ${finvEur(D.zufluss)} mehr sicherem Geld im Monat, so war es in den letzten 12 Monaten.`)}</p></section>`:""}
-      <p class="finv-s finv-foot">${L("Done with a step? Tell HQ in the chat, then it disappears here.","Schritt erledigt? Schreib es HQ im Chat, dann verschwindet er hier.")}</p>`;
+      <p class="finv-s finv-foot">${L("HQ sees your ticks at the next monthly check.","HQ sieht deine Häkchen beim nächsten Monatscheck.")}</p>`;
   },
   flat(D){
     const Z = D.ziele[0], p = Math.min(100, finvPct(D.sicher, Z.bedarf)), miss = Z.bedarf-D.sicher, w = finvWhen(D, Z.bedarf);
@@ -160,7 +173,8 @@ function finvHtml(){
     ${v==="home"?finvRun():""}${D.test?`<p class="finv-t">${L("Test numbers, not your real money","Testzahlen, nicht dein echtes Geld")}</p>`:""}${FINV_VIEWS[v](D)}</div>`;
 }
 { const old = finHtml; finHtml = function(){ let h = ""; try{ h = finvHtml(); setTimeout(finvPrep, 0); }catch(e){ console.error(e); } return h + old(!!finv.data); }; }
-document.addEventListener("click", e=>{ const g = e.target.closest?.("[data-finv-go]"); if(g && finv.data){ finv.view = g.dataset.finvGo; renderLife(); window.scrollTo(0,0); $("#v-life .finv [data-finv-go]")?.focus({preventScroll:true}); return; }
+document.addEventListener("click", e=>{ const k0 = e.target.closest?.("[data-finv-tick]"); if(k0 && finv.data){ finvTick(k0.dataset.finvTick); return; }
+  const g = e.target.closest?.("[data-finv-go]"); if(g && finv.data){ finv.view = g.dataset.finvGo; renderLife(); window.scrollTo(0,0); $("#v-life .finv [data-finv-go]")?.focus({preventScroll:true}); return; }
   const b = e.target.closest?.("[data-finv]"); if(!b) return; const k = b.dataset.finv; if(k==="lock") finvLock(); else if(k==="refresh") finvRefresh(); else finvTap(); });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) finvLock(); });
 window.addEventListener("pagehide", finvLock);

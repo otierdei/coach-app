@@ -98,3 +98,24 @@ document.addEventListener("click", e=>{ const g = e.target.closest?.("#v-today [
     if(Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)*1.7 || Date.now()-s.t > 700) return;
     const ids = tvAreas(tvData()).map(a=>a.id), dir = dx<0 ? 1 : -1, to = ids[ids.indexOf(tv)+dir]; if(!ids.includes(tv) || !to) return;
     tvGo(to); const v = $("#v-today"); v.dataset.slide = dir; setTimeout(()=>{ delete v.dataset.slide; }, 260); }, {passive:true}); }
+
+/* Swipe between the main pages (Oti, 23.12.2026): only from the first view of a page; in a finance detail a swipe to the right goes back.
+   Order as in the bar below, it stops at both ends. Same limits as above. */
+{ const ORDER = ["today","week","fitness","life","tasks"]; let sw = null;
+  const own = t => { for(let e = t; e && e!==document.body && !e.matches("section.view"); e = e.parentElement){ if(e.matches("input,textarea,select,canvas,[contenteditable],[data-noswipe]")) return true; if(e.scrollWidth > e.clientWidth+4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; } return false; };
+  const finSub = () => tab==="life" && lifeSeg==="fin" && !!finv.data && finv.view!=="home";
+  const free = () => !trainOpen && $("#sheet")?.hidden!==false && (tab==="today" ? tv==="home" : tab==="progress" ? gl.progress==="home" : tab==="week" || tab==="life" || tab==="tasks");
+  document.addEventListener("touchstart", e=>{ sw = null; const p = e.touches[0];
+    if(e.touches.length!==1 || p.clientX < 24 || p.clientX > innerWidth-24 || !e.target.closest || e.target.closest("nav.tabs,#sheet,#v-train") || !free() || own(e.target)) return;
+    sw = {x:p.clientX, y:p.clientY, t:Date.now(), tab};
+    e.target.addEventListener("touchend", end, {passive:true, once:true}); }, {passive:true});      // on the element itself: a page may redraw meanwhile, then nothing reaches the document
+  document.addEventListener("touchcancel", ()=>{ sw = null; }, {passive:true});
+  function end(e){ const s = sw; sw = null; if(!s || e.touches.length || s.tab!==tab || !free()) return;
+    const p = e.changedTouches[0], dx = p.clientX-s.x, dy = p.clientY-s.y;
+    if(Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)*1.7 || Date.now()-s.t > 700) return;
+    const dir = dx<0 ? 1 : -1;
+    if(finSub()){ if(dir<0){ finv.view = "home"; renderLife(); window.scrollTo(0,0); } return; }
+    const to = ORDER[ORDER.indexOf(tab==="progress" ? "fitness" : tab)+dir]; if(!to) return;
+    if(to==="today") tv = "home"; if(to==="fitness"){ gl.progress = gl.sleep = "home"; fitSub = "progress"; }
+    if(to==="life") finvPrep(); switchTab(to);
+    const v = $("#v-"+tab); v.dataset.slide = dir; setTimeout(()=>{ delete v.dataset.slide; }, 260); } }
