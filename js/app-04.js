@@ -293,11 +293,15 @@ function museToDay(j){
   return o;
 }
 const MUSE_NIGHT = ["sleepMin","onset","wakeAt"], MUSE_STAGES = ["deep","rem","light","awake"];
+// Oti, 23.12.2026: the shortcut wins, except when its stages miss more than 10 % of the night and Muse has the whole night
+const stageSum = d => ["deep","rem","light","awake"].reduce((n,f)=>n+(Number(d[f])||0), 0);
+const stagesShort = (d, night) => d.deep>0 && d.light>0 && night>0 && stageSum(d) < night*.9;
+const stagesFull = (d, night) => d.deep>0 && d.rem>0 && d.light>0 && night>0 && stageSum(d) >= night*.9 && stageSum(d) <= night*1.1;
 function mergeMuseDay(k, o){
   const cur = health.days[k]||{}, mine = new Set(cur.muse||[]), out = {...cur}, free = f => cur[f]==null || mine.has(f); let n = 0;
   const put = fs => { for(const f of fs) if(o[f]!=null){ if(out[f]!==o[f]) n++; out[f] = o[f]; mine.add(f); } };
   if(free("sleepMin")) put(MUSE_NIGHT);
-  if(!(cur.deep>0) || mine.has("deep")) put(MUSE_STAGES);
+  if(!(cur.deep>0) || mine.has("deep") || (stagesShort(cur, cur.sleepMin) && stagesFull(o, cur.sleepMin))) put(MUSE_STAGES);
   put(["hrv","rr","vo2","steps","kcal"].filter(free));
   for(const f of ["sq","eff","wakes","nap"]) if(o[f]!=null && out[f]!==o[f]){ out[f] = o[f]; n++; }   // only Muse has these
   if(o.gait){ const g = {...(cur.gait||{}), ...o.gait}; if(JSON.stringify(g)!==JSON.stringify(cur.gait)){ out.gait = g; n++; } }
@@ -309,7 +313,9 @@ function dropMuseMarks(d, fields){ if(!d.muse) return d; const m = d.muse.filter
 function parseAnyHK(v){ if(!v) return null; const d = /^\d{4}-\d{2}-\d{2} /.test(v) ? parseHK(String(v)) : new Date(v); return isNaN(d) ? null : d; }
 function mergeAgg(A, cutoff){
   const days = finalize(A);
-  for(const [k,v] of Object.entries(days)){ const nv = Object.fromEntries(Object.entries(v).filter(([,x])=>x!=null)); health.days[k] = dropMuseMarks({...(health.days[k]||{}), ...nv}, Object.keys(nv)); }
+  for(const [k,v] of Object.entries(days)){ const nv = Object.fromEntries(Object.entries(v).filter(([,x])=>x!=null)), was = health.days[k]||{}, night = nv.sleepMin||was.sleepMin;
+    if((was.muse||[]).includes("deep") && stagesFull(was, night) && stagesShort(nv, night)) for(const f of MUSE_STAGES) delete nv[f];
+    health.days[k] = dropMuseMarks({...(health.days[k]||{}), ...nv}, Object.keys(nv)); }
   for(const k of Object.keys(health.days)) if(k < dateKey(addDays(new Date(), -400))) delete health.days[k];
   health.workouts = (health.workouts||[]).filter(w=>w.manual || Number(w.min) > 0);
   const seen = new Set((health.workouts||[]).map(w=>w.date+w.type+Math.round(w.min)));
@@ -339,7 +345,7 @@ async function syncDrive(manual){
     const seenIds = new Set();
     const files = found.filter(f=>{ if(seenIds.has(f.id)) return false; seenIds.add(f.id); const t=f.title||""; const typeOk = /\.(txt|json)$/i.test(t) || /json|text\/plain/.test(f.mimeType||""); return typeOk && !/health-raw/i.test(t) && (/health/i.test(t) || inFolder.has(f.id)); }).sort((a,b)=>a.modifiedTime<b.modifiedTime?1:-1);
     const isMuseFile = f => /^muse-(workouts|health)/i.test(f.title||"");
-    const seenAs = f => f.modifiedTime + (/^muse-health/i.test(f.title||"") ? "#2" : "");   // #2: read once more after the format change of 22.12.2026
+    const seenAs = f => f.modifiedTime + (/^muse-health/i.test(f.title||"") ? "#3" : "");   // #2: format change of 22.12.2026, #3: complete stages (23.12.2026); each reads the files once more
     const todo = files.filter(f=>manual || (isMuseFile(f) ? health.museSeen?.[f.id]!==seenAs(f) : health.driveSeen?.[f.id]!==f.modifiedTime)).slice(0,8);
     if(!files.length){ driveState = {status:"empty", msg:"No health files in Google Drive from the last 5 days. Open WhatsApp once so the Shortcuts automation runs, then tap Sync now."}; return; }
     if(!todo.length){ driveState = {status:"ok", msg:`Up to date. Newest file: ${files[0].title}`}; return; }
@@ -398,7 +404,7 @@ async function syncSleepStages(){
     for(const f of files){
       try{ const res = await mcp.callTool(DRIVE_SERVER, "download_file_content", {fileId:f.id}, {cache:false});
         const raw = JSON.parse(decodeDrive(res.payload ?? res.content?.[0]?.text));
-        for(const [k,s] of Object.entries(rawSleepStages(raw))){ const cur = health.days[k]; if(!cur || (cur.deep>0 && !(cur.muse||[]).includes("deep"))) continue; health.days[k] = dropMuseMarks({...cur, ...s}, MUSE_STAGES); n++; }
+        for(const [k,s] of Object.entries(rawSleepStages(raw))){ const cur = health.days[k]; if(!cur || (cur.deep>0 && !(cur.muse||[]).includes("deep")) || (stagesFull(cur, cur.sleepMin) && stagesShort(s, cur.sleepMin))) continue; health.days[k] = dropMuseMarks({...cur, ...s}, MUSE_STAGES); n++; }
         health.rawSeen[f.id] = f.modifiedTime;
       }catch(e){}
     }
