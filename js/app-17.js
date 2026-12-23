@@ -84,3 +84,17 @@ function tvGo(id){ tv = id; render(); window.scrollTo(0,0); const b = $(id==="ho
 document.addEventListener("click", e=>{ const g = e.target.closest?.("#v-today [data-tv-go]"); if(g){ tvGo(g.dataset.tvGo); return; }
   if(e.target.closest?.("#v-today [data-tv-crea]")){ $("#creaCheck")?.click(); return; }
   if(e.target.closest?.('nav.tabs button[data-tab="today"]') && tv!=="home"){ tv = "home"; if(tab==="today") render(); } }, true);
+
+/* Swipe left or right between recovery, sleep, training and protein (Oti, 23.12.2026). It stops at both ends.
+   Starts at the screen edge belong to the iPhone's own back gesture; fields, figures and side scrolling parts keep their touch. */
+{ let sw = null;
+  const own = t => { for(let e = t; e && e.id!=="v-today"; e = e.parentElement){ if(e.matches("input,textarea,select,canvas,[contenteditable],[data-noswipe]")) return true; if(e.scrollWidth > e.clientWidth+4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; } return false; };
+  document.addEventListener("touchstart", e=>{ sw = null; const p = e.touches[0];
+    if(e.touches.length!==1 || tab!=="today" || tv==="home" || tv==="more" || p.clientX < 24 || p.clientX > innerWidth-24 || !e.target.closest?.("#v-today") || own(e.target)) return;
+    sw = {x:p.clientX, y:p.clientY, t:Date.now()}; }, {passive:true});
+  document.addEventListener("touchcancel", ()=>{ sw = null; }, {passive:true});
+  document.addEventListener("touchend", e=>{ const s = sw; sw = null; if(!s || e.touches.length || tab!=="today") return;
+    const p = e.changedTouches[0], dx = p.clientX-s.x, dy = p.clientY-s.y;
+    if(Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)*1.7 || Date.now()-s.t > 700) return;
+    const ids = tvAreas(tvData()).map(a=>a.id), dir = dx<0 ? 1 : -1, to = ids[ids.indexOf(tv)+dir]; if(!ids.includes(tv) || !to) return;
+    tvGo(to); const v = $("#v-today"); v.dataset.slide = dir; setTimeout(()=>{ delete v.dataset.slide; }, 260); }, {passive:true}); }

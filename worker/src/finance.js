@@ -96,8 +96,15 @@ export async function finance(env, b, now = Date.now()) {
 
 /* Inbox file with doc "finance": data replaces the last state. The history (one point per date) is kept by the worker,
    so a run never has to read old amounts. Test numbers never mix with real ones. */
+// plan, ways to buy, offers and criteria change rarely: they stay until a file brings new ones
+const CARRY = ["plan", "ziele", "zufluss", "wege", "angebote", "angebote_stand", "kriterien"];
 export async function writeFinance(env, ch) {
-  const d = ch.data;
+  let d = ch.data;
+  if (ch.mode === "merge") {      // only these sections, amounts and history stay as they are
+    if (!isObj(d) || !Object.keys(d).length || Object.keys(d).some(k => !CARRY.includes(k))) throw new Error("finance merge takes only " + CARRY.join(", "));
+    const r = await row(env); if (!r) throw new Error("finance has no data yet");
+    const { hist, ...rest } = JSON.parse(r.data); d = { ...rest, ...d };
+  }
   if (!isObj(d) || !/^\d{4}-\d{2}-\d{2}$/.test(d.stand || "")) throw new Error("finance needs data.stand");
   for (const k of ["netto", "sicher", "kern", "spek"]) if (typeof d[k] !== "number" || !isFinite(d[k])) throw new Error("finance needs the number " + k);
   if (Math.abs(d.sicher + d.kern + d.spek - d.netto) > 2) throw new Error("finance parts do not add up to netto");
@@ -107,10 +114,11 @@ export async function writeFinance(env, ch) {
   }
   const cur = await row(env), old = cur ? JSON.parse(cur.data) : null;
   const keep = old && !!old.test === !!d.test && Array.isArray(old.hist) ? old.hist : [];
+  const carried = old && !!old.test === !!d.test ? Object.fromEntries(CARRY.filter(k => old[k] !== undefined).map(k => [k, old[k]])) : {};
   const hist = [...keep.filter(h => h.d !== d.stand), { d: d.stand, netto: d.netto, sicher: d.sicher, spek: d.spek }].sort((a, b) => a.d < b.d ? -1 : 1).slice(-160);
   const version = (cur ? cur.version : 0) + 1, at = new Date().toISOString();
   await env.DB.prepare(`INSERT INTO fin_data (id, version, updated_at, data) VALUES (1, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET version = excluded.version, updated_at = excluded.updated_at, data = excluded.data`).bind(version, at, JSON.stringify({ ...d, hist })).run();
+    ON CONFLICT(id) DO UPDATE SET version = excluded.version, updated_at = excluded.updated_at, data = excluded.data`).bind(version, at, JSON.stringify({ ...carried, ...d, hist })).run();
   if (ch.file) await env.DB.prepare("INSERT OR IGNORE INTO applied (file, doc, version, ts) VALUES (?, 'finance', ?, ?)").bind(String(ch.file), version, at).run();
   return { ok: true, doc: "finance", version, duplicate: false };
 }

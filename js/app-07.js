@@ -49,7 +49,7 @@ function renderLife(){
    Written by HQ after each monthly finance check into log.fin through the inbox (mode merge):
    {stand:"YYYY-MM-DD", items:[{label, state:"g"|"y"|"r", text}], next:[{due, text}], link:"https://claude.ai/artifact/..."}
    Amounts never go into log.fin or Coach Data: they come from the worker after Face ID (js/app-19.js, 23.12.2026). */
-function finHtml(){
+function finHtml(dueOnly){
   const F = logData.fin;
   if(!F || !Array.isArray(F.items)) return `<div class="card">${sechH(L("Money","Finanzen"), "var(--accent)")}<p class="small muted">${L("No finance check yet. HQ fills this after the check on the 7th.","Noch kein Finanzcheck. HQ füllt das nach dem Check am 7.")}</p></div>`;
   const word = {g:L("On track","Im Plan"), y:L("Watch","Beobachten"), r:L("Act","Handeln")};
@@ -71,6 +71,7 @@ function finHtml(){
       ${up ? `<a href="${esc(up)}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px 14px;border-radius:12px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600">${L("Open upload folder","Upload Ordner öffnen")}</a>` : ""}
     </div>`;
   }
+  if(dueOnly) return h;
   h += `<div class="card"><div class="sech" style="--c:var(--accent)"><h3>${L("Money","Finanzen")}</h3><span class="chip ${worst}"><span class="dot"></span>${word[worst]}</span></div>`;
   h += `<p class="small muted">${L("As of","Stand")} ${F.stand ? esc(F.stand.split("-").reverse().join(".")) : "?"}${age!=null && age>40 ? " · "+L("older than a month","älter als ein Monat") : ""}. ${L("Traffic light, without amounts.","Ampel, ohne Beträge.")}</p>`;
   h += `<div class="list">${F.items.map(i=>`<div class="spread" style="gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:center"><div style="min-width:0;flex:1"><b>${esc(i.label)}</b><div class="small muted">${esc(i.text||"")}</div></div><span class="chip ${cls(i.state)}" style="flex-shrink:0"><span class="dot"></span>${word[cls(i.state)]}</span></div>`).join("")}</div></div>`;

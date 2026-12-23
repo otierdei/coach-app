@@ -69,4 +69,13 @@ ok((await fin(await openBody(await opt(), { counter: 5 }))).ok, "counter up"); o
 await write("f3", { netto: 1100, sicher: 700 }); await write("f4", { netto: 1200, sicher: 800 }); await write("f5", { stand: "2027-01-02" });
 r = await fin(await openBody(await opt()));
 ok(r.data.hist.length === 2 && r.data.hist[0].netto === 1200 && !r.data.test, "history: one point per date, no test numbers");
+
+// plan and offers stay when only prices come; merge changes one section and nothing else
+await write("g1", { stand: "2027-01-09", plan: [{ t: "A" }], angebote: [{ ort: "X" }] }); await write("g2", { stand: "2027-01-16", netto: 1010, sicher: 610 });
+r = await fin(await openBody(await opt())); ok(r.data.plan[0].t === "A" && r.data.angebote[0].ort === "X" && r.data.netto === 1010, "sections stay with a price update");
+const mg = data => post("/data", { action: "inbox", file: "m" + JSON.stringify(data), doc: "finance", mode: "merge", data });
+ok((await mg({ angebote: [{ ort: "Y" }] })).ok, "merge accepted");
+r = await fin(await openBody(await opt())); ok(r.data.angebote[0].ort === "Y" && r.data.plan[0].t === "A" && r.data.netto === 1010 && r.data.hist.length === 4, "merge keeps amounts, plan and history");
+ok((await mg({ netto: 5 })).status === 500, "merge cannot touch amounts");
+await write("g3", { stand: "2027-01-17", test: true }); r = await fin(await openBody(await opt())); ok(!r.data.plan, "real plan never shown with test numbers");
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

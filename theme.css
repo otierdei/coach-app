@@ -1195,13 +1195,32 @@ main .view :is(.lrow,.wrow,.pcard,.song) :is(.t,.top b){font-size:17px;font-weig
 .gaitr svg{display:block;width:100%;max-width:560px;height:auto;margin-top:6px}
 .tvstats div{align-content:start}
 
-/* ===== Finance page behind Face ID (Oti 23.12.2026, js/app-19.js) ===== */
-#v-life .finv{display:grid;gap:12px;padding:22px 20px}#v-life .finv p{margin:0;font-size:17px;line-height:1.4}
-#v-life .finv h2{margin:0;font-size:22px!important;line-height:1.2;font-weight:700}#v-life .finv-h h2{min-width:0;font-size:20px!important}#v-life .finv h3,#v-life .finv summary{margin:0 0 4px;font-size:17px;font-weight:600}
-#v-life .finv-l{justify-items:center;text-align:center;padding:32px 20px}#v-life .finv-l svg{color:var(--accent)}#v-life .finv-l p{color:var(--muted)}#v-life .finv-l button{min-height:50px;padding:0 26px;font-size:17px;border-radius:25px;margin-top:6px}
-#v-life .finv-h,.finv-r{display:flex;justify-content:space-between;align-items:center;gap:14px}#v-life .finv-h button{min-height:44px;padding:0 16px}
-.finv-n{font:700 42px/1.05 var(--display);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
-#v-life .finv .finv-s{font-size:15px;color:var(--muted)}#v-life .finv .finv-e{color:var(--r-ink)}#v-life .finv .finv-t{font-weight:600;color:var(--r-ink)}
-.finv-b{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--track)}.finv-b i{display:block;height:100%}
-.finv-r{font-size:17px;min-height:30px}.finv-r span{min-width:0;overflow-wrap:anywhere}.finv-r b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}.finv-r span i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px}
-.finv-c{border-top:1px solid var(--line);padding-top:14px}.finv-c svg{display:block;width:100%;max-width:560px;height:auto}.finv-c svg+.finv-r{font-size:15px;color:var(--muted)}#v-life .finv summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+/* ===== Finance page behind Face ID (Oti 23.12.2026, js/app-19.js): one ring, a few rows, details after a tap ===== */
+#v-life .finv{display:grid;gap:12px}#v-life .finv p{margin:0;font-size:17px;line-height:1.42}
+#v-life .finv-l{justify-items:center;text-align:center;padding:32px 20px}#v-life .finv-l h2{margin:0;font-size:24px!important}#v-life .finv-l svg{color:var(--accent)}#v-life .finv-l p{color:var(--muted)}#v-life .finv-l button{min-height:50px;padding:0 26px;font-size:17px;border-radius:25px;margin-top:6px}
+#v-life .finv .finv-e,#v-life .finv .finv-t{color:var(--r-ink)}#v-life .finv .finv-t{font-weight:600}
+#v-life .finv-o{gap:14px}#v-life .finv-o .card{display:grid;gap:14px;padding:22px 20px;border-radius:26px;border-color:transparent}
+#v-life .finv-o .glhd h2{margin:0;font-size:30px!important}#v-life .finv-o .glhd .rbtn{display:grid;place-items:center;border:0;border-radius:50%;background:var(--card);color:var(--ink);padding:0}
+#v-life .finv-o h3{margin:0;font-size:20px!important;line-height:1.25;font-weight:700;color:var(--ink)}#v-life .finv-o .finv-h2{margin:0;text-align:center;font-size:26px!important;text-wrap:balance}
+.finv-ring{display:grid;place-items:center}#v-life .finv-o .finv-s{font-size:15px;line-height:1.4;color:var(--muted)}#v-life .finv-o .finv-mid{text-align:center;text-wrap:balance}#v-life .finv-o .finv-foot{padding:0 6px}
+.finv-r{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:36px;font-size:17px}.finv-r span{min-width:0;overflow-wrap:anywhere}.finv-r b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.finv-o :is(span,h3,b)>i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px}
+#v-life .finv-o button.finv-next{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;padding:20px;border-radius:26px;background:var(--card);color:var(--ink)}.finv-next strong{font-size:21px;line-height:1.25;font-weight:700;text-wrap:balance}
+.finv-rows b{white-space:nowrap}.finv-rows em{margin-left:0!important}:is(.finv-next,.finv-rows button,.finv-o summary):focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.finv-l1{list-style:none;margin:0;padding:0}.finv-l1>li+li{border-top:1px solid var(--line)}
+#v-life .finv-o summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;padding:8px 0;font-size:17px;line-height:1.3}#v-life .finv-o summary::-webkit-details-marker{display:none}
+.finv-l1 summary>span{min-width:0;font-weight:600;overflow-wrap:anywhere}.finv-l1 summary>b{flex:none;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}.finv-l1 summary>b.late{color:var(--r-ink)}
+.finv-o small{display:block;font-size:15px;font-weight:400;color:var(--muted)}.finv-l1 summary small{margin-left:20px}.finv-o mark{background:none;color:var(--accent);font-size:15px;font-weight:600;margin-left:4px}
+.finv-l1 details[open]{padding-bottom:16px}#v-life .finv-l1 details>p{color:var(--muted);padding-bottom:8px}.finv-l1 a.ghost{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border:1px solid var(--line);border-radius:24px;color:var(--ink);text-decoration:none;font-size:17px;font-weight:600}
+.finv-road{list-style:none;margin:0;padding:0}.finv-road li{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:0 0 22px 28px;font-size:17px;line-height:1.3}.finv-road li:last-child{padding-bottom:0}
+.finv-road li::before{content:"";position:absolute;left:1px;top:4px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:3px solid var(--muted);background:var(--card);z-index:1}.finv-road li.on::before{border-color:var(--accent);background:var(--accent)}
+.finv-road li:not(:last-child)::after{content:"";position:absolute;left:7px;top:14px;bottom:-6px;width:2px;background:var(--line)}.finv-road b{font-weight:600;font-variant-numeric:tabular-nums}
+.finv-k summary h3{flex:1}.finv-kr{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line);font-size:17px;line-height:1.35}.finv-kr b{font-weight:600}.finv-kr span{color:var(--muted)}
+.finv-gh h3{display:flex;align-items:center}.finv-c svg{display:block;width:100%;max-width:560px;height:auto}
+@media (min-width:900px){#v-life .finv-o{max-width:720px}}
+#v-life .finv-o summary::after{content:"›";flex:none;font-size:22px;line-height:1;color:var(--muted);transform:rotate(90deg)}#v-life .finv-o details[open]>summary::after{transform:rotate(-90deg)}.finv-l1 summary>span{flex:1}
+#v-life .finv-o button.finv-next{grid-template-columns:minmax(0,1fr) auto;align-items:center}.finv-next>span,.finv-next>strong{grid-column:1}.finv-next em{grid-column:2;grid-row:1/3;font-style:normal;font-size:22px;color:var(--muted)}
+
+/* ===== Swipe between the areas of Today (Oti 23.12.2026, js/app-17.js) ===== */
+#v-today[data-tv]:not([data-tv="home"]):not([data-tv="more"]){touch-action:pan-y pinch-zoom}
+@media (prefers-reduced-motion:no-preference){#v-today[data-slide] > :not(.tvpills){animation:tvslide .22s ease-out}#v-today[data-slide="-1"]{--tvx:-36px}@keyframes tvslide{from{transform:translateX(var(--tvx,36px));opacity:.4}}}
