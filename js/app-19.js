@@ -11,7 +11,7 @@ const finvBytes = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/"
 function finvLock(){ clearTimeout(finv.timer); clearTimeout(finv.poll); finv.note = ""; if(!finv.data) return; finv.data = null; finv.view = "home"; finv.optAt = 0; const v = $("#v-life .finv"); if(v) v.replaceChildren(); finvDraw(); }
 // the challenge is fetched before the tap: Safari wants the Face ID call directly in the tap
 async function finvPrep(force){
-  if(!window.API?.fin || !API.configured() || finv.loading || finv.data) return;
+  if(!window.API?.fin || !API.configured() || finv.loading || finv.busy || finv.data) return;
   if(!force && finv.opt && Date.now()-finv.optAt < 4*60000) return;
   if(!force && Date.now()-finv.failAt < 20000) return;                 // offline: no endless retry
   finv.loading = true;
@@ -19,12 +19,14 @@ async function finvPrep(force){
   catch(e){ finv.opt = null; finv.err = "net"; finv.failAt = Date.now(); }
   finv.loading = false; finvDraw();
 }
-async function finvTap(){
-  if(finv.busy) return;
+// auto = tap on "Money" itself: opens Face ID at once, but never starts the first setup
+async function finvTap(auto){
+  if(finv.busy || (auto && (finv.data || !API.configured() || !window.PublicKeyCredential))) return;
   finv.busy = true; finv.err = "";
   try{
     if(!finv.opt || Date.now()-finv.optAt > 4.5*60000){ finv.st = await API.fin({action:"status"}); finv.opt = await API.fin({action:"options"}); }
-    const o = finv.opt; finv.opt = null; finv.optAt = 0;
+    const o = finv.opt; if(auto && o.kind==="reg"){ finv.busy = false; finvDraw(); return; }
+    finv.opt = null; finv.optAt = 0;
     if(o.kind==="reg"){
       const c = await navigator.credentials.create({publicKey:{challenge:finvBytes(o.challenge), rp:{id:o.rpId, name:"Coach Finanzen"},
         user:{id:new TextEncoder().encode("coach-finanzen"), name:"Coach Finanzen", displayName:"Coach Finanzen"}, pubKeyCredParams:[{type:"public-key", alg:-7}],
@@ -37,7 +39,7 @@ async function finvTap(){
       if(document.hidden) await new Promise(f=>setTimeout(f, 400));      // the Face ID sheet itself may hide the page for a moment
       if(!document.hidden){ if(a.data){ finv.data = a.data; finv.note = ""; clearTimeout(finv.timer); finv.timer = setTimeout(finvLock, FINV_MS); finvWatch(); } else finv.err = "empty"; }
     }
-  }catch(e){ finv.err = e?.name==="NotAllowedError" || e?.name==="AbortError" ? "cancel" : e instanceof TypeError ? "net" : e?.name ? "fail:"+(e.code && typeof e.code==="string" ? e.code : e.name) : "fail"; }
+  }catch(e){ finv.err = e?.name==="NotAllowedError" || e?.name==="AbortError" ? (auto ? "" : "cancel") : e instanceof TypeError ? "net" : e?.name ? "fail:"+(e.code && typeof e.code==="string" ? e.code : e.name) : "fail"; }
   finv.busy = false; finvDraw(); if(!finv.data) finvPrep(true); else if(finv.note==="new") finvArm();
 }
 /* "Update prices": the worker starts Claude's price run. New amounts still need Face ID, so the page only says when they are there. */
@@ -162,3 +164,8 @@ document.addEventListener("click", e=>{ const g = e.target.closest?.("[data-finv
   const b = e.target.closest?.("[data-finv]"); if(!b) return; const k = b.dataset.finv; if(k==="lock") finvLock(); else if(k==="refresh") finvRefresh(); else finvTap(); });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) finvLock(); });
 window.addEventListener("pagehide", finvLock);
+// challenge ready before "Money" is tapped: when Life opens, when the app comes back, and at the first touch
+document.querySelector('nav.tabs [data-tab="life"]')?.addEventListener("click", ()=>finvPrep());
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && tab==="life") finvPrep(); });
+document.addEventListener("pointerdown", e=>{ if(e.target.closest?.('#v-life [data-seg="fin"]')) finvPrep(); });
+setTimeout(()=>{ if(tab==="life") finvPrep(); }, 0);

@@ -23,7 +23,7 @@ function renderLife(){
     ? `<div class="ptw" data-notr>${seg}${spiritHtml()}</div>`
     : `<div data-notr style="display:grid;gap:14px"><div class="ptw" style="padding-block:14px 4px;background:transparent">${seg}</div>${lifeSeg==="fin" ? finHtml() : musicHtml()}</div>`;
   const root = $("#v-life");
-  root.querySelectorAll("[data-seg]").forEach(b=>b.onclick = ()=>{ lifeSeg = b.dataset.seg; try{ sessionStorage.setItem("ohc-lifeseg", lifeSeg); }catch(e){} renderLife(); });
+  root.querySelectorAll("[data-seg]").forEach(b=>b.onclick = ()=>{ lifeSeg = b.dataset.seg; try{ sessionStorage.setItem("ohc-lifeseg", lifeSeg); }catch(e){} renderLife(); if(lifeSeg==="fin" && window.API?.fin) finvTap(true); });
   bindHabitTicks(root);
   root.querySelectorAll("[data-prompt]").forEach(b=>b.onclick = async ()=>{ const id = b.dataset.prompt, per = b.dataset.per, k = dateKey(new Date()), list = habits.prompts[id] = habits.prompts[id]||[];
     if(promptDone(id, per).done){ const r = promptDone(id, per); habits.prompts[id] = list.filter(x=>x!==r.last); } else list.push(k); renderLife(); await saveHabits(); });

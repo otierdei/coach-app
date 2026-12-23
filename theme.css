@@ -1227,3 +1227,5 @@ main .view :is(.lrow,.wrow,.pcard,.song) :is(.t,.top b){font-size:17px;font-weig
 #v-life .finv-run:empty{display:none}#v-life .finv-run{display:grid;gap:12px}#v-life .finv-run p{font-size:16px;color:var(--muted);text-wrap:pretty}#v-life .finv-o .glhd .rbtn:disabled{opacity:.45}
 #v-life .finv-o,#v-life .finv-o .card,.finv-ring{grid-template-columns:minmax(0,1fr)}.finv-ring svg{max-width:100%;height:auto}
 #v-life .finv-o button.finv-next{grid-template-columns:minmax(0,1fr) auto}
+@media (max-width:899px){#v-life>div[data-notr]{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:340px){#v-life .pw-seg button{padding-inline:8px}}
