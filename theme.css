@@ -1224,3 +1224,4 @@ main .view :is(.lrow,.wrow,.pcard,.song) :is(.t,.top b){font-size:17px;font-weig
 /* ===== Swipe between the areas of Today (Oti 23.12.2026, js/app-17.js) ===== */
 #v-today[data-tv]:not([data-tv="home"]):not([data-tv="more"]){touch-action:pan-y pinch-zoom}
 @media (prefers-reduced-motion:no-preference){#v-today[data-slide] > :not(.tvpills){animation:tvslide .22s ease-out}#v-today[data-slide="-1"]{--tvx:-36px}@keyframes tvslide{from{transform:translateX(var(--tvx,36px));opacity:.4}}}
+#v-life .finv-run:empty{display:none}#v-life .finv-run{display:grid;gap:12px}#v-life .finv-run p{font-size:16px;color:var(--muted);text-wrap:pretty}#v-life .finv-o .glhd .rbtn:disabled{opacity:.45}

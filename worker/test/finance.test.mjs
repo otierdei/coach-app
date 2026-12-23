@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/index.js";
-import { FIN_ORIGIN, FIN_RP, b64u } from "../src/finance.js";
+import { finance, FIN_ORIGIN, FIN_RP, b64u } from "../src/finance.js";
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL", m); } };
 const KEY = "test-key-test-key-test-key-123456", enc = new TextEncoder();
@@ -78,4 +78,23 @@ ok((await mg({ angebote: [{ ort: "Y" }] })).ok, "merge accepted");
 r = await fin(await openBody(await opt())); ok(r.data.angebote[0].ort === "Y" && r.data.plan[0].t === "A" && r.data.netto === 1010 && r.data.hist.length === 4, "merge keeps amounts, plan and history");
 ok((await mg({ netto: 5 })).status === 500, "merge cannot touch amounts");
 await write("g3", { stand: "2027-01-17", test: true }); r = await fin(await openBody(await opt())); ok(!r.data.plan, "real plan never shown with test numbers");
+// "Update prices": one start per hour, four a day, never two at once, no amounts
+{
+  const T = Date.now(), H = 3600e3, calls = []; let answer = 200;
+  const env = { DB, FIN_ROUTINE_TOKEN: "sk-ant-oat01-test" }, call = async (u, o) => { calls.push([u, o]); if (answer === "net") throw new Error("x"); return new Response("{}", { status: answer }); };
+  const go = (t, e = env) => finance(e, { action: "refresh" }, t, call), st = async t => (await finance(env, { action: "status" }, t)).run;
+  ok((await go(T, { DB })).code === "off" && !calls.length, "no token: nothing starts");
+  ok((await finance({ DB }, { action: "status" }, T)).run.on === false, "no token: button hidden");
+  answer = 401; ok((await go(T)).code === "start401" && !(await st(T)).running, "refused start is not counted"); calls.length = 0; answer = 200;
+  const two = await Promise.all([go(T), go(T), go(T + 5)]);
+  ok(calls.length === 1 && two.filter(x => x.started).length === 1, "three taps, one start"); ok(!hasAmount(two), "no amounts");
+  ok(/\/trig_[A-Za-z0-9]+\/fire$/.test(calls[0][0]) && calls[0][1].headers.Authorization === "Bearer sk-ant-oat01-test" && calls[0][1].headers["anthropic-version"], "right call");
+  ok(!JSON.stringify([two, await st(T)]).includes("oat01"), "token never sent to the app"); ok((await st(T + 60e3)).running, "running");
+  await write("h0", { stand: "2027-01-18" }); ok((await st(T + 60e3)).running, "another file does not end the run");
+  await write("h1", { stand: "2027-01-19" }, { by: "kurse" }); let s = await st(T + 60e3); ok(!s.running && s.doneAt && s.wait === 59, "price file ends the run");
+  ok((await go(T + 60e3)).started === false && calls.length === 1, "again within the hour: no start");
+  for (const h of [1.1, 2.2, 3.3]) await go(T + h * H); ok(calls.length === 4, "after an hour it starts again");
+  s = await go(T + 5 * H); ok(!s.started && s.run.full && s.run.failed && calls.length === 4, "fifth start in 24 hours refused, missing result shown");
+  answer = "net"; ok((await go(T + 40 * H)).code === "unclear" && (await go(T + 40 * H + 9)).started === false && calls.length === 5, "unclear answer: no second start");
+}
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

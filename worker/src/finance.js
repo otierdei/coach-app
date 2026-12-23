@@ -4,6 +4,7 @@
      register -> stores the public key of the first passkey (first one wins; reset only by the GitHub workflow
                  "Reset finance Face ID", which also deletes the amounts)
      open     -> checks the signed Face ID answer (user verification required) and returns the amounts once, no session
+     refresh  -> starts the price run of Claude (a scheduled task), at most once an hour and 4 times a day; no amounts
    HQ writes through the normal inbox (doc "finance"); that way answers with a version number, never with data. */
 export const FIN_ORIGIN = "https://otierdei.github.io";
 export const FIN_RP = "otierdei.github.io";
@@ -56,10 +57,39 @@ export function derToRaw(d) {
   return out;
 }
 
-export async function finance(env, b, now = Date.now()) {
+/* Price run on demand. The token can only start this one task, it lives only as a worker secret (FIN_ROUTINE_TOKEN).
+   Starting has no idempotency key, so the row is written first, in one statement: a double tap finds it and stops. */
+const FIRE = "https://api.anthropic.com/v1/claude_code/routines/trig_01PAhQ9Fe38gFTUNpFhKNgUu/fire";
+const HOUR = 3600 * 1000, PER_DAY = 4;
+async function runState(env, now) {
+  const last = await env.DB.prepare("SELECT at, done FROM fin_run ORDER BY at DESC LIMIT 1").first();
+  const day = (await env.DB.prepare("SELECT COUNT(*) AS n FROM fin_run WHERE at > ?").bind(now - 24 * HOUR).first()).n;
+  const fresh = !!last && last.at > now - HOUR;
+  return { on: !!env.FIN_ROUTINE_TOKEN, running: fresh && !last.done, failed: !!last && !last.done && !fresh && last.at > now - 24 * HOUR,
+    doneAt: last && last.done ? last.done : null, wait: fresh ? Math.ceil((last.at + HOUR - now) / 60000) : 0, full: day >= PER_DAY };
+}
+async function refresh(env, now, call) {
+  if (!env.FIN_ROUTINE_TOKEN) return no("not set up", "off");
+  const ins = await env.DB.prepare(`INSERT OR IGNORE INTO fin_run (at) SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM fin_run WHERE at > ?2)
+    AND (SELECT COUNT(*) FROM fin_run WHERE at > ?3) < ?4`).bind(now, now - HOUR, now - 24 * HOUR, PER_DAY).run();
+  if (ins.meta.changes !== 1) return { ok: true, started: false, run: await runState(env, now) };
+  let r;
+  try {
+    r = await call(FIRE, { method: "POST", headers: { Authorization: "Bearer " + env.FIN_ROUTINE_TOKEN, "anthropic-version": "2026-10-21", "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Gestartet mit dem Knopf in der Coach App." }), signal: AbortSignal.timeout(20000) });
+  } catch (e) { return no("no clear answer", "unclear"); }      // it may have started: the row stays, no second start
+  if (!r.ok) {
+    await env.DB.prepare("DELETE FROM fin_run WHERE at = ?").bind(now).run();
+    return no("start refused", "start" + r.status);
+  }
+  return { ok: true, started: true, run: await runState(env, now) };
+}
+
+export async function finance(env, b, now = Date.now(), call = (u, o) => fetch(u, o)) {
   const c = await cred(env);
   switch (b.action) {
-    case "status": return { ok: true, enrolled: !!c, hasData: !!(await row(env)) };
+    case "status": return { ok: true, enrolled: !!c, hasData: !!(await row(env)), run: await runState(env, now) };
+    case "refresh": return await refresh(env, now, call);
     case "options": {
       const kind = c ? "get" : "reg";
       return { ok: true, kind, rpId: FIN_RP, challenge: await newChallenge(env, kind, now), id: c ? c.id : undefined };
@@ -120,5 +150,7 @@ export async function writeFinance(env, ch) {
   await env.DB.prepare(`INSERT INTO fin_data (id, version, updated_at, data) VALUES (1, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET version = excluded.version, updated_at = excluded.updated_at, data = excluded.data`).bind(version, at, JSON.stringify({ ...carried, ...d, hist })).run();
   if (ch.file) await env.DB.prepare("INSERT OR IGNORE INTO applied (file, doc, version, ts) VALUES (?, 'finance', ?, ?)").bind(String(ch.file), version, at).run();
-  return { ok: true, doc: "finance", version, duplicate: false };
+  // a price file ends an open run; index.js then tells Oti (without amounts)
+  const ended = ch.by === "kurse" ? (await env.DB.prepare("UPDATE fin_run SET done = ? WHERE done IS NULL AND at > ?").bind(Date.now(), Date.now() - 3 * HOUR).run()).meta.changes > 0 : false;
+  return { ok: true, doc: "finance", version, duplicate: false, ended };
 }

@@ -230,7 +230,11 @@ async function doData(env, b) {
       return { ok: true, version: r.version };
     }
     case "inbox": {
-      if (b.doc === "finance") return { ...(await writeFinance(env, b)), pushes: [] };
+      if (b.doc === "finance") {
+        const { ended, ...r } = await writeFinance(env, b);
+        if (ended) await doPush(env, { title: "Finanzen", body: "Die Kurse sind aktualisiert.", tag: "finance", url: "./", by: "finance" }).catch(() => {});
+        return { ...r, pushes: [] };
+      }
       const r = await applyChange(env, { file: b.file, doc: b.doc, mode: b.mode, data: b.data, by: b.by });
       const pushes = [];
       if (!r.duplicate && r.doc === "notices") {

@@ -58,6 +58,16 @@ jobs:
       - name: Deploy
         run: $WRANGLER deploy 2>&1 | tee deploy.log
 
+      # "Update prices" button on the finance page. The token can only start that one scheduled task.
+      - name: Finance refresh token
+        env:
+          RAW_FIN: ${{ secrets.FIN_ROUTINE_TOKEN }}
+        run: |
+          t=$(printf '%s' "$RAW_FIN" | grep -oE 'sk-ant-oat01-[A-Za-z0-9_-]+' | head -1 || true)
+          if [ -z "$t" ]; then echo "no FIN_ROUTINE_TOKEN yet, the button stays hidden"; exit 0; fi
+          echo "::add-mask::$t"
+          printf '%s' "$t" | $WRANGLER secret put FIN_ROUTINE_TOKEN
+
       - name: Smoke test
         run: |
           url=$(grep -oE 'https://coach-push\.[a-z0-9-]+\.workers\.dev' deploy.log | head -1)

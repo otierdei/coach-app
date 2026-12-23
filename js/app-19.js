@@ -3,12 +3,12 @@
    never in localStorage, logData or the service worker cache. Locked again when the app goes to the background,
    after 5 minutes, or with the button. The traffic light below stays readable without Face ID. */
 const FINV_MS = 5*60000;
-const finv = {data:null, st:null, opt:null, optAt:0, failAt:0, busy:false, loading:false, err:"", timer:0, view:"home"};
+const finv = {data:null, st:null, opt:null, optAt:0, failAt:0, busy:false, loading:false, err:"", timer:0, view:"home", asking:false, note:"", poll:0};
 const finvShown = () => tab==="life" && lifeSeg==="fin";
 const finvDraw = () => { if(finvShown()) renderLife(); };
 const finvB64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const finvBytes = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0));
-function finvLock(){ clearTimeout(finv.timer); if(!finv.data) return; finv.data = null; finv.view = "home"; finv.optAt = 0; const v = $("#v-life .finv"); if(v) v.replaceChildren(); finvDraw(); }
+function finvLock(){ clearTimeout(finv.timer); clearTimeout(finv.poll); finv.note = ""; if(!finv.data) return; finv.data = null; finv.view = "home"; finv.optAt = 0; const v = $("#v-life .finv"); if(v) v.replaceChildren(); finvDraw(); }
 // the challenge is fetched before the tap: Safari wants the Face ID call directly in the tap
 async function finvPrep(force){
   if(!window.API?.fin || !API.configured() || finv.loading || finv.data) return;
@@ -35,10 +35,32 @@ async function finvTap(){
       const c = await navigator.credentials.get({publicKey:{challenge:finvBytes(o.challenge), rpId:o.rpId, allowCredentials:[{type:"public-key", id:finvBytes(o.id), transports:["internal"]}], userVerification:"required", timeout:120000}});
       const r = c.response, a = await API.fin({action:"open", id:c.id, client:finvB64(r.clientDataJSON), auth:finvB64(r.authenticatorData), sig:finvB64(r.signature)});
       if(document.hidden) await new Promise(f=>setTimeout(f, 400));      // the Face ID sheet itself may hide the page for a moment
-      if(!document.hidden){ if(a.data){ finv.data = a.data; clearTimeout(finv.timer); finv.timer = setTimeout(finvLock, FINV_MS); } else finv.err = "empty"; }
+      if(!document.hidden){ if(a.data){ finv.data = a.data; finv.note = ""; clearTimeout(finv.timer); finv.timer = setTimeout(finvLock, FINV_MS); finvWatch(); } else finv.err = "empty"; }
     }
   }catch(e){ finv.err = e?.name==="NotAllowedError" || e?.name==="AbortError" ? "cancel" : e instanceof TypeError ? "net" : e?.name ? "fail:"+(e.code && typeof e.code==="string" ? e.code : e.name) : "fail"; }
-  finv.busy = false; finvDraw(); if(!finv.data) finvPrep(true);
+  finv.busy = false; finvDraw(); if(!finv.data) finvPrep(true); else if(finv.note==="new") finvArm();
+}
+/* "Update prices": the worker starts Claude's price run. New amounts still need Face ID, so the page only says when they are there. */
+const finvArm = async () => { try{ finv.opt = await API.fin({action:"options"}); finv.optAt = Date.now(); }catch(e){} };      // ready before the tap, see finvPrep
+function finvWatch(){
+  clearTimeout(finv.poll); if(!finv.data || !finv.st?.run?.running) return;
+  finv.poll = setTimeout(async ()=>{ try{ const s = await API.fin({action:"status"}); if(!finv.data) return; if(!s.run.running && s.run.doneAt){ finv.note = "new"; await finvArm(); } finv.st = s; finvDraw(); }catch(e){} finvWatch(); }, 20000);
+}
+async function finvRefresh(){
+  if(finv.asking || !finv.data) return;
+  finv.asking = true; finv.note = ""; finvDraw();
+  try{ const a = await API.fin({action:"refresh"}); finv.st = {...finv.st, run:a.run}; if(!a.started && !a.run.running) finv.note = a.run.full ? "full" : "wait"; }
+  catch(e){ finv.note = e?.code==="unclear" ? "unclear" : e instanceof TypeError ? "net" : "start"; }
+  finv.asking = false; finvDraw(); finvWatch();
+}
+function finvRun(){
+  const r = finv.st?.run; if(!r?.on) return "";
+  const t = finv.asking ? L("Starting Claude …","Claude wird gestartet …") : finv.note==="new" ? L("New prices are here.","Neue Kurse sind da.")
+    : r.running ? L("Claude is looking up the prices. This takes a few minutes, you get a message.","Claude holt gerade die Kurse. Das dauert einige Minuten, du bekommst eine Nachricht.")
+    : finv.note==="wait" ? L(`Already updated. Possible again in ${r.wait} min.`,`Schon aktualisiert. Wieder möglich in ${r.wait} Min.`) : finv.note==="full" ? L("Four updates in 24 hours are the limit.","Mehr als vier Aktualisierungen in 24 Stunden gehen nicht.")
+    : finv.note==="net" ? L("No connection. Try again.","Keine Verbindung. Versuch es noch einmal.") : finv.note==="unclear" ? L("No clear answer from Claude. Wait for the message, or try again in an hour.","Keine klare Antwort von Claude. Warte auf die Nachricht oder versuch es in einer Stunde wieder.")
+    : finv.note==="start" ? L("Claude could not be started. Tell HQ.","Claude ließ sich nicht starten. Sag es HQ.") : r.failed ? L("The last update did not arrive. Tap the arrow to try again.","Die letzte Aktualisierung kam nicht an. Tippe auf den Pfeil, um es noch einmal zu versuchen.") : "";
+  return `<div class="finv-run" role="status">${t?`<p>${t}</p>`:""}${finv.note==="new"?`<button type="button" class="primary" data-finv="again">${L("Show with Face ID","Mit Face ID anzeigen")}</button>`:""}</div>`;
 }
 const finvEur = n => Math.round(n).toLocaleString("de-DE")+"\u00a0€";
 const finvDay = s => /^\d{4}-\d{2}(-\d{2})?$/.test(s||"") ? s.split("-").reverse().join(".") : "?";
@@ -132,11 +154,11 @@ function finvHtml(){
       ${finvErr()}${can?`<button type="button" class="primary" data-finv="tap" ${finv.busy?"disabled":""}>${reg ? L("Set up Face ID","Face ID einrichten") : L("Unlock with Face ID","Mit Face ID öffnen")}</button>`:""}</section>`;
   }
   const v = FINV_VIEWS[finv.view] ? finv.view : "home";
-  return `<div class="finv finv-o" lang="${LANG==="de"?"de":"en"}"><div class="glhd">${v!=="home"?`<button type="button" class="rbtn" data-finv-go="home" aria-label="${L("Back","Zurück")}">‹</button>`:""}<h2>${finvTitle(v)}</h2><button type="button" class="rbtn" data-finv="lock" aria-label="${L("Lock","Sperren")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button></div>
-    ${D.test?`<p class="finv-t">${L("Test numbers, not your real money","Testzahlen, nicht dein echtes Geld")}</p>`:""}${FINV_VIEWS[v](D)}</div>`;
+  return `<div class="finv finv-o" lang="${LANG==="de"?"de":"en"}"><div class="glhd">${v!=="home"?`<button type="button" class="rbtn" data-finv-go="home" aria-label="${L("Back","Zurück")}">‹</button>`:""}<h2>${finvTitle(v)}</h2>${v==="home"&&finv.st?.run?.on?`<button type="button" class="rbtn" data-finv="refresh" aria-label="${L("Update prices","Kurse aktualisieren")}" ${finv.asking||finv.st.run.running?"disabled":""}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.5L3 10M3 5v5h5M4 13a8 8 0 0 0 14.5 3.5L21 14M21 19v-5h-5"/></svg></button>`:""}<button type="button" class="rbtn" data-finv="lock" aria-label="${L("Lock","Sperren")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button></div>
+    ${v==="home"?finvRun():""}${D.test?`<p class="finv-t">${L("Test numbers, not your real money","Testzahlen, nicht dein echtes Geld")}</p>`:""}${FINV_VIEWS[v](D)}</div>`;
 }
 { const old = finHtml; finHtml = function(){ let h = ""; try{ h = finvHtml(); setTimeout(finvPrep, 0); }catch(e){ console.error(e); } return h + old(!!finv.data); }; }
 document.addEventListener("click", e=>{ const g = e.target.closest?.("[data-finv-go]"); if(g && finv.data){ finv.view = g.dataset.finvGo; renderLife(); window.scrollTo(0,0); $("#v-life .finv [data-finv-go]")?.focus({preventScroll:true}); return; }
-  const b = e.target.closest?.("[data-finv]"); if(!b) return; if(b.dataset.finv==="lock") finvLock(); else finvTap(); });
+  const b = e.target.closest?.("[data-finv]"); if(!b) return; const k = b.dataset.finv; if(k==="lock") finvLock(); else if(k==="refresh") finvRefresh(); else finvTap(); });
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden) finvLock(); });
 window.addEventListener("pagehide", finvLock);
