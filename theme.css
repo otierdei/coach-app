@@ -1194,3 +1194,14 @@ main .view :is(.lrow,.wrow,.pcard,.song) :is(.t,.top b){font-size:17px;font-weig
 .gaith,.gaits{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.gaith span{font-size:17px}.gaith b{font-size:22px;font-weight:700}.gaits{font-size:15px;color:var(--muted)}
 .gaitr svg{display:block;width:100%;max-width:560px;height:auto;margin-top:6px}
 .tvstats div{align-content:start}
+
+/* ===== Finance page behind Face ID (Oti 23.12.2026, js/app-19.js) ===== */
+#v-life .finv{display:grid;gap:12px;padding:22px 20px}#v-life .finv p{margin:0;font-size:17px;line-height:1.4}
+#v-life .finv h2{margin:0;font-size:22px;font-weight:700}#v-life .finv h3,#v-life .finv summary{margin:0 0 4px;font-size:17px;font-weight:600}
+#v-life .finv-l{justify-items:center;text-align:center;padding:32px 20px}#v-life .finv-l svg{color:var(--accent)}#v-life .finv-l p{color:var(--muted)}#v-life .finv-l button{min-height:50px;padding:0 26px;font-size:17px;border-radius:25px;margin-top:6px}
+#v-life .finv-h,.finv-r{display:flex;justify-content:space-between;align-items:center;gap:14px}#v-life .finv-h button{min-height:44px;padding:0 16px}
+.finv-n{font:700 42px/1.05 var(--display);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+#v-life .finv .finv-s{font-size:15px;color:var(--muted)}#v-life .finv .finv-e{color:var(--r-ink)}#v-life .finv .finv-t{font-weight:600;color:var(--r-ink)}
+.finv-b{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--track)}.finv-b i{display:block;height:100%}
+.finv-r{font-size:17px;min-height:30px}.finv-r span{min-width:0;overflow-wrap:anywhere}.finv-r b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}.finv-r span i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px}
+.finv-c{border-top:1px solid var(--line);padding-top:14px}.finv-c svg{display:block;width:100%;max-width:560px;height:auto}.finv-c svg+.finv-r{font-size:15px;color:var(--muted)}#v-life .finv summary{min-height:44px;display:flex;align-items:center;cursor:pointer}

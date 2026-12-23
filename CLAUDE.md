@@ -34,6 +34,7 @@ Alle `js/app-NN.js` teilen sich einen globalen Namensraum, spätere Dateien kön
 | Reha Plan | `js/app-16.js` |
 | Heute auf einen Blick | `js/app-17.js` |
 | Fitness auf einen Blick (`GL_AREAS`) | `js/app-18.js` |
+| Finanzen mit Face ID (Beträge nie speichern) | `js/app-19.js`, `worker/src/finance.js` |
 | Verbindung zum Backend | `api.js` |
 | Server, Push, Datenablage | `worker/src/index.js`, `webpush.js`, `data.js` |
 | Aussehen | `styles.css` (alt), `theme.css` (gilt, letzte Schicht gewinnt), `desktop.css` |

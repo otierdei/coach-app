@@ -48,7 +48,7 @@ function renderLife(){
 /* ================= Finanzen (30.10.2026): traffic light only, no amounts =================
    Written by HQ after each monthly finance check into log.fin through the inbox (mode merge):
    {stand:"YYYY-MM-DD", items:[{label, state:"g"|"y"|"r", text}], next:[{due, text}], link:"https://claude.ai/artifact/..."}
-   Amounts and balances live only in the claude.ai dashboard behind Oti's login, never in Coach Data. */
+   Amounts never go into log.fin or Coach Data: they come from the worker after Face ID (js/app-19.js, 23.12.2026). */
 function finHtml(){
   const F = logData.fin;
   if(!F || !Array.isArray(F.items)) return `<div class="card">${sechH(L("Money","Finanzen"), "var(--accent)")}<p class="small muted">${L("No finance check yet. HQ fills this after the check on the 7th.","Noch kein Finanzcheck. HQ füllt das nach dem Check am 7.")}</p></div>`;
@@ -72,7 +72,7 @@ function finHtml(){
     </div>`;
   }
   h += `<div class="card"><div class="sech" style="--c:var(--accent)"><h3>${L("Money","Finanzen")}</h3><span class="chip ${worst}"><span class="dot"></span>${word[worst]}</span></div>`;
-  h += `<p class="small muted">${L("As of","Stand")} ${F.stand ? esc(F.stand.split("-").reverse().join(".")) : "?"}${age!=null && age>40 ? " · "+L("older than a month","älter als ein Monat") : ""}. ${L("No amounts here, only the traffic light.","Hier keine Beträge, nur die Ampel.")}</p>`;
+  h += `<p class="small muted">${L("As of","Stand")} ${F.stand ? esc(F.stand.split("-").reverse().join(".")) : "?"}${age!=null && age>40 ? " · "+L("older than a month","älter als ein Monat") : ""}. ${L("Traffic light, without amounts.","Ampel, ohne Beträge.")}</p>`;
   h += `<div class="list">${F.items.map(i=>`<div class="spread" style="gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:center"><div style="min-width:0;flex:1"><b>${esc(i.label)}</b><div class="small muted">${esc(i.text||"")}</div></div><span class="chip ${cls(i.state)}" style="flex-shrink:0"><span class="dot"></span>${word[cls(i.state)]}</span></div>`).join("")}</div></div>`;
   if(Array.isArray(F.next) && F.next.length) h += `<div class="card">${sechH(L("Next steps","Nächste Schritte"), "var(--accent)")}<div class="list">${F.next.slice(0,3).map(n=>`<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="small muted">${esc(n.due||"")}</span><div>${esc(n.text||"")}</div></div>`).join("")}</div></div>`;
   if(F.link && /^https:\/\/claude\.ai\//.test(F.link)) h += `<div class="card"><a class="ghost" href="${esc(F.link)}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 14px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:inherit">${L("Open dashboard with amounts","Dashboard mit Beträgen öffnen")}</a><p class="small muted" style="margin-top:6px">${L("Needs your claude.ai login.","Braucht deinen claude.ai Login.")}</p></div>`;

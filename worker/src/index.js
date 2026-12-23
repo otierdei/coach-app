@@ -21,9 +21,11 @@
                  (07.12.2026) Oti's open Raum Hub tasks, read only, through the service binding RAUM (Raum Hub worker,
                  entrypoint RaumFeed). Kept 15 minutes in config "raum_cache"; when Raum Hub fails, the last copy comes
                  back with stale:true. Nothing is written to Raum Hub or to the coach docs.
+     /fin        {key, action, ...}                     -> finance page behind Face ID (23.12.2026), see finance.js.
    GET /health -> {ok}   GET /vapid -> {publicKey} */
 import { newVapidKeys, sendPush } from "./webpush.js";
 import { readAll, readDoc, writeDoc, applyChange, importDocs, newNotices, briefingPushText, eveningCheck, berlinNow, isFootballDay, eveningSlotDue } from "./data.js";
+import { finance, writeFinance } from "./finance.js";
 
 const SUBJECT = "https://otierdei.github.io/coach-app/";
 const ORIGINS = ["https://otierdei.github.io"];
@@ -228,6 +230,7 @@ async function doData(env, b) {
       return { ok: true, version: r.version };
     }
     case "inbox": {
+      if (b.doc === "finance") return { ...(await writeFinance(env, b)), pushes: [] };
       const r = await applyChange(env, { file: b.file, doc: b.doc, mode: b.mode, data: b.data, by: b.by });
       const pushes = [];
       if (!r.duplicate && r.doc === "notices") {
@@ -328,6 +331,12 @@ export default {
       }
       if (url.pathname === "/push") return json(req, await doPush(env, body));
       if (url.pathname === "/data") return json(req, await doData(env, body));
+      if (url.pathname === "/fin") {
+        const r = await finance(env, body);
+        // tells Oti at once if anyone else should ever set it up with his key
+        if (r.registered) await doPush(env, { title: "Finanzen", body: "Face ID wurde gerade eingerichtet. Warst du das nicht, sag es HQ.", tag: "finance", url: "./", by: "finance" }).catch(() => {});
+        return json(req, r);
+      }
       if (url.pathname === "/assistant") return json(req, await doAssist(env, body));
       if (url.pathname === "/raum") return json(req, await raumTasks(env, { force: body.force === true }));
       if (url.pathname === "/status") {
