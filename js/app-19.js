@@ -91,7 +91,7 @@ const FINV_VIEWS = {
   },
   plan(D){
     const P = finvSorted(D), G = [[L("Now","Jetzt"), P.filter(p=>p.due && finvDays(p.due)<=14)], [L("After that","Danach"), P.filter(p=>p.due && finvDays(p.due)>14)], [L("Ongoing","Laufend"), P.filter(p=>!p.due)]];
-    const step = p => `<li><details><summary><span>${esc(p.t)}</span><b${p.due&&finvDays(p.due)<0?' class="late"':""}>${p.due?finvIn(p.due):esc(p.wann||"")}</b></summary><p>${esc(p.d||"")}</p></details></li>`;
+    const step = p => `<li><details><summary><span>${esc(p.t)}<small${p.due&&finvDays(p.due)<0?' class="late"':""}>${p.due?finvIn(p.due):esc(p.wann||"")}</small></span></summary><p>${esc(p.d||"")}</p></details></li>`;
     return `${G.filter(g=>g[1].length).map(g=>`<section class="card"><h3>${g[0]}</h3><ul class="finv-l1">${g[1].map(step).join("")}</ul></section>`).join("")}
       ${D.ziele?`<section class="card"><h3>${L("The road to your flat","Der Weg zur Wohnung")}</h3><ol class="finv-road"><li class="on"><b>${L("Today","Heute")}</b><span>${finvEur(D.sicher)} ${L("safe","sicher")}</span></li>${D.ziele.map(z=>{ const w = finvWhen(D, z.bedarf); return `<li${w.now?' class="on"':""}><b>${w.t}</b><span>${esc(z.n)}<small>${finvEur(z.bedarf)} ${L("needed","nötig")}</small></span></li>`; }).join("")}</ol><p class="finv-s">${L(`At ${finvEur(D.zufluss)} more safe money per month, as measured over 12 months.`,`Gerechnet mit ${finvEur(D.zufluss)} mehr sicherem Geld im Monat, so war es in den letzten 12 Monaten.`)}</p></section>`:""}
       <p class="finv-s finv-foot">${L("Done with a step? Tell HQ in the chat, then it disappears here.","Schritt erledigt? Schreib es HQ im Chat, dann verschwindet er hier.")}</p>`;
@@ -132,7 +132,7 @@ function finvHtml(){
       ${finvErr()}${can?`<button type="button" class="primary" data-finv="tap" ${finv.busy?"disabled":""}>${reg ? L("Set up Face ID","Face ID einrichten") : L("Unlock with Face ID","Mit Face ID öffnen")}</button>`:""}</section>`;
   }
   const v = FINV_VIEWS[finv.view] ? finv.view : "home";
-  return `<div class="finv finv-o"><div class="glhd">${v!=="home"?`<button type="button" class="rbtn" data-finv-go="home" aria-label="${L("Back","Zurück")}">‹</button>`:""}<h2>${finvTitle(v)}</h2><button type="button" class="rbtn" data-finv="lock" aria-label="${L("Lock","Sperren")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button></div>
+  return `<div class="finv finv-o" lang="${LANG==="de"?"de":"en"}"><div class="glhd">${v!=="home"?`<button type="button" class="rbtn" data-finv-go="home" aria-label="${L("Back","Zurück")}">‹</button>`:""}<h2>${finvTitle(v)}</h2><button type="button" class="rbtn" data-finv="lock" aria-label="${L("Lock","Sperren")}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button></div>
     ${D.test?`<p class="finv-t">${L("Test numbers, not your real money","Testzahlen, nicht dein echtes Geld")}</p>`:""}${FINV_VIEWS[v](D)}</div>`;
 }
 { const old = finHtml; finHtml = function(){ let h = ""; try{ h = finvHtml(); setTimeout(finvPrep, 0); }catch(e){ console.error(e); } return h + old(!!finv.data); }; }
